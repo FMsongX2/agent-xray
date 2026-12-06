@@ -6,7 +6,7 @@
 
 **Live demo: https://fmsongx2.github.io/agent-xray/** — runs entirely in your browser. Nothing is uploaded, no MCP server is started, no language model is called.
 
-**Demo video (2:49): https://youtu.be/DHnyf5NE_Zs**
+**Demo video (2:55): https://youtu.be/xWTcYn5HJtE**
 
 AI coding agents read our READMEs, issues, pull requests and rules files, and they call tools through MCP servers. The text that attacks an agent is often invisible to the person who approves it, and the danger often comes from a combination of tools that are each harmless on their own. AgentXray is a static analyzer that makes both visible.
 
