@@ -22,7 +22,7 @@ function fileBadge(f: RawFile): FileBadge {
 /** Base name, or the last two path segments when another file shares the base name. */
 function displayName(path: string, all: RawFile[]): string {
   const parts = path.replace(/\\/g, '/').split('/');
-  const base = parts[parts.length - 1];
+  const base = parts[parts.length - 1] ?? path;
   const clash = all.some((o) => o.path !== path && o.path.replace(/\\/g, '/').split('/').pop() === base);
   return clash && parts.length > 1 ? parts.slice(-2).join('/') : base;
 }
