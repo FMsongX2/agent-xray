@@ -1,6 +1,6 @@
 // Human-readable terminal output for scan and reveal.
 
-import type { Finding, Report, Severity, ToolNode } from '../core/index.ts';
+import { groupPaths, type Finding, type Report, type Severity, type ToolNode } from '../core/index.ts';
 
 export interface Colors {
   bold: (s: string) => string;
@@ -78,7 +78,8 @@ export interface FormatOptions {
   version: string;
   fileCount: number;
   skipped: { path: string; reason: string }[];
-  maxPaths?: number;
+  /** Attack routes to list (default 8). */
+  maxRoutes?: number;
 }
 
 export function formatReport(report: Report, opts: FormatOptions): string {
@@ -103,14 +104,19 @@ export function formatReport(report: Report, opts: FormatOptions): string {
   }
 
   if (report.paths.length) {
-    const max = opts.maxPaths ?? 5;
-    out.push(c.bold(c.red(`Lethal trifecta: ${report.fix.pathsBroken} attack path${report.fix.pathsBroken === 1 ? '' : 's'}`)) + c.dim(` (showing ${Math.min(max, report.paths.length)})`));
-    report.paths.slice(0, max).forEach((p, i) => {
-      out.push(`  ${i + 1}. ${badge(p.severity, c)} ${p.steps.join(c.dim(' -> '))}`);
-      for (const n of p.narrative) out.push(c.dim(`       ${n}`));
+    const routes = groupPaths(report);
+    const max = opts.maxRoutes ?? 8;
+    const total = report.fix.pathsBroken;
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    out.push(c.bold(c.red(`Lethal trifecta: ${plural(routes.length, 'attack route')}`)) + c.dim('   source -> private data -> way out'));
+    routes.slice(0, max).forEach((r, i) => {
+      out.push(`  ${i + 1}. ${badge(r.severity, c)} ${r.source}${c.dim(' -> ')}${c.magenta(r.readersLabel)}${c.dim(' -> ')}${r.sink}`);
+      if (i === 0) for (const n of r.narrative) out.push(c.dim(`       ${n}`));
     });
+    if (routes.length > max) out.push(c.dim(`  ... and ${routes.length - max} more`));
+    out.push(c.dim(`  Total: ${plural(total, 'attack path')} across these routes (one per source, private-data tool and sink).`));
     out.push('');
-    out.push(`${c.bold('Minimal fix:')} disable ${c.green(report.fix.minimalCut.join(', '))} to break all ${report.fix.pathsBroken} path${report.fix.pathsBroken === 1 ? '' : 's'}.`);
+    out.push(`${c.bold('Minimal fix:')} disable ${c.green(report.fix.minimalCut.join(', '))} to break all ${plural(routes.length, 'route')} (${plural(total, 'path')}).`);
     out.push('');
   } else if (report.tools.length) {
     out.push(c.green('No lethal-trifecta path among the enabled tools.'), '');

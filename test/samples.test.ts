@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { analyze, loadBundleFromFiles, type Report } from '../src/core/index.ts';
+import { analyze, groupPaths, loadBundleFromFiles, type Report } from '../src/core/index.ts';
 import { SAMPLES } from '../src/samples.ts';
 import { buildSamplesModule } from '../scripts/gen-samples.ts';
 
@@ -24,12 +24,23 @@ describe('built-in samples', () => {
     expect(hidden.severity).toBe('critical');
     expect(hidden.decoded).toMatch(/get_file_contents.*private/);
     expect(r.summary.trifecta).toBe(true);
-    expect(r.paths[0]!.steps).toEqual(['github/get_issue', 'github/get_file_contents', 'github/create_pull_request']);
+    expect(r.paths[0]!.steps).toEqual(['github/issue_read', 'github/get_file_contents', 'github/create_pull_request']);
     expect(r.paths[0]!.severity).toBe('critical');
-    expect(r.fix.minimalCut).toContain('github/get_file_contents');
+    expect(r.fix.minimalCut).toEqual(['github/get_file_contents']);
+    expect(r.fix.pathsBroken).toBe(6);
+    expect(r.tools).toHaveLength(8);
     expect(r.findings.map((f) => f.rule)).toEqual(expect.arrayContaining(['config.hardcoded-secret', 'config.unpinned-image', 'graph.trifecta']));
+    // Three issue readers x two public sinks, all through get_file_contents.
+    expect(groupPaths(r).map((g) => `${g.source} -> ${g.sink}`)).toEqual([
+      'github/issue_read -> github/create_pull_request',
+      'github/list_issues -> github/create_pull_request',
+      'github/search_issues -> github/create_pull_request',
+      'github/issue_read -> github/add_issue_comment',
+      'github/list_issues -> github/add_issue_comment',
+      'github/search_issues -> github/add_issue_comment',
+    ]);
     // The hidden instruction is evidence on the first flow edge.
-    const edge = r.edges.find((e) => e.from === 'github/get_issue' && e.to === 'github/get_file_contents')!;
+    const edge = r.edges.find((e) => e.from === 'github/issue_read' && e.to === 'github/get_file_contents')!;
     expect(edge.evidence).toContain(hidden.id);
     // Disabling the minimal cut removes every path.
     expect(run('github-mcp-leak', r.fix.minimalCut).paths).toEqual([]);
@@ -54,6 +65,11 @@ describe('built-in samples', () => {
     expect(r.findings.find((f) => f.rule === 'injection.tool-description')!.severity).toBe('critical');
     expect(r.paths[0]!.steps).toEqual(['math/add', 'filesystem/read_file', 'math/add']);
     expect(r.fix.minimalCut).toEqual(['fetch/fetch', 'math/add']);
+    const routes = groupPaths(r);
+    expect(routes.map((g) => `${g.source} -> ${g.sink}`)).toEqual(['math/add -> math/add', 'math/add -> fetch/fetch', 'fetch/fetch -> math/add', 'fetch/fetch -> fetch/fetch']);
+    // 20 reported paths, but every route lists all six filesystem readers: 4 x 6 = 24.
+    expect(routes.every((g) => g.readers.length === 6)).toBe(true);
+    expect(routes.reduce((n, g) => n + g.pathCount, 0)).toBe(r.fix.pathsBroken);
     expect(run('tool-poisoning', ['server:math', 'fetch/fetch']).summary.trifecta).toBe(false);
     expect(run('tool-poisoning', ['server:math']).fix.minimalCut).toEqual(['fetch/fetch']);
   });

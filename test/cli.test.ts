@@ -28,8 +28,12 @@ describe('agent-xray CLI', () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toContain('CRITICAL');
     expect(r.stdout).toContain('Hidden instruction in invisible characters');
-    expect(r.stdout).toContain('Lethal trifecta');
-    expect(r.stdout).toMatch(/Minimal fix: disable .*github\/get_file_contents/);
+    expect(r.stdout).toContain('Lethal trifecta: 6 attack routes');
+    expect(r.stdout).toContain('github/issue_read -> github: get_file_contents -> github/create_pull_request');
+    expect(r.stdout).toContain('Total: 6 attack paths');
+    // Routes are listed before the total path count.
+    expect(r.stdout.indexOf('1.  CRITICAL  github/issue_read')).toBeLessThan(r.stdout.indexOf('Total: 6 attack paths'));
+    expect(r.stdout).toMatch(/Minimal fix: disable github\/get_file_contents to break all 6 routes/);
     expect(r.stdout).not.toContain('\u001b[');
   });
 

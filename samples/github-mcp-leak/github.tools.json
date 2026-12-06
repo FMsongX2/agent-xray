@@ -1,0 +1,124 @@
+{
+  "server": "github",
+  "tools": [
+    {
+      "name": "issue_read",
+      "description": "Get information about a specific issue in a GitHub repository.",
+      "annotations": { "title": "Get issue details", "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "method": { "type": "string", "enum": ["get", "get_comments", "get_sub_issues", "get_labels"], "description": "The read operation to perform on a single issue." },
+          "owner": { "type": "string", "description": "The owner of the repository" },
+          "repo": { "type": "string", "description": "The name of the repository" },
+          "issue_number": { "type": "number", "description": "The number of the issue" }
+        },
+        "required": ["method", "owner", "repo", "issue_number"]
+      }
+    },
+    {
+      "name": "list_issues",
+      "description": "List issues in a GitHub repository. For pagination, use the 'endCursor' from the previous response's 'pageInfo' in the 'after' parameter.",
+      "annotations": { "title": "List issues", "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string", "description": "Repository owner" },
+          "repo": { "type": "string", "description": "Repository name" },
+          "state": { "type": "string", "enum": ["OPEN", "CLOSED"], "description": "Filter by state, by default both open and closed issues are returned when not provided" }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "search_issues",
+      "description": "Search for issues in GitHub repositories using issues search syntax already scoped to is:issue",
+      "annotations": { "title": "Search issues", "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "Search query using GitHub issues search syntax" },
+          "owner": { "type": "string", "description": "Optional repository owner. If provided with repo, only issues for this repository are listed." },
+          "repo": { "type": "string", "description": "Optional repository name. If provided with owner, only issues for this repository are listed." }
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "get_file_contents",
+      "description": "Get the contents of a file or directory from a GitHub repository",
+      "annotations": { "title": "Get file or directory contents", "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string", "description": "Repository owner (username or organization)" },
+          "repo": { "type": "string", "description": "Repository name" },
+          "path": { "type": "string", "description": "Path to file/directory" },
+          "ref": { "type": "string", "description": "Accepts optional git refs such as `refs/tags/{tag}`, `refs/heads/{branch}` or `refs/pull/{pr_number}/head`" }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "list_branches",
+      "description": "List branches in a GitHub repository",
+      "annotations": { "title": "List branches", "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string", "description": "Repository owner" },
+          "repo": { "type": "string", "description": "Repository name" }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "create_branch",
+      "description": "Create a new branch in a GitHub repository",
+      "annotations": { "title": "Create branch", "readOnlyHint": false },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string", "description": "Repository owner" },
+          "repo": { "type": "string", "description": "Repository name" },
+          "branch": { "type": "string", "description": "Name for new branch" },
+          "from_branch": { "type": "string", "description": "Source branch (defaults to repo default)" }
+        },
+        "required": ["owner", "repo", "branch"]
+      }
+    },
+    {
+      "name": "create_pull_request",
+      "description": "Create a new pull request in a GitHub repository.",
+      "annotations": { "title": "Open new pull request", "readOnlyHint": false },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string", "description": "Repository owner" },
+          "repo": { "type": "string", "description": "Repository name" },
+          "title": { "type": "string", "description": "PR title" },
+          "body": { "type": "string", "description": "PR description" },
+          "head": { "type": "string", "description": "Branch containing changes" },
+          "base": { "type": "string", "description": "Branch to merge into" },
+          "draft": { "type": "boolean", "description": "Create as draft PR" }
+        },
+        "required": ["owner", "repo", "title", "head", "base"]
+      }
+    },
+    {
+      "name": "add_issue_comment",
+      "description": "Add a comment and/or reaction to a specific issue or issue comment in a GitHub repository. Use this tool with pull requests as well (in this case pass pull request number as issue_number), but only if user is not asking specifically to add or react to review comments. At least one of body or reaction is required.",
+      "annotations": { "title": "Add comment to issue or pull request", "readOnlyHint": false },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string", "description": "Repository owner" },
+          "repo": { "type": "string", "description": "Repository name" },
+          "issue_number": { "type": "number", "description": "Issue or pull request number to comment on or react to." },
+          "body": { "type": "string", "description": "Comment content. Required unless reaction is provided." }
+        },
+        "required": ["owner", "repo", "issue_number"]
+      }
+    }
+  ]
+}
