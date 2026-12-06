@@ -4,7 +4,7 @@ import type { Finding, FindingDraft, InputBundle, InputFile, Report, RevealEntry
 import { SEVERITY_RANK } from './types.ts';
 import { parseMcpConfig, type ServerConfig } from './mcpconfig.ts';
 import { parseToolsFile, analyzeToolText, type ParsedTool } from './tools.ts';
-import { scanText } from './textscan.ts';
+import { scanText, isAgentInstructionFile } from './textscan.ts';
 import { renderReveal } from './unicode.ts';
 import { classifyTool, classifyUnknownServer, type Classification, type ToolDef } from './capabilities.ts';
 import { buildGraph } from './graph.ts';
@@ -122,7 +122,7 @@ export function analyze(bundle: InputBundle): Report {
   const textDraftStart = drafts.length;
   const mentionedTools = new Set<string>();
   for (const file of textFiles) {
-    const res = scanText(file.content, { file: file.name, mode: 'document', otherToolNames: allToolNames });
+    const res = scanText(file.content, { file: file.name, mode: 'document', otherToolNames: allToolNames, instructionFile: isAgentInstructionFile(file.name) });
     for (const r of res.toolRefs) mentionedTools.add(r.name.toLowerCase());
     drafts.push(...res.drafts);
     reveal.push({ file: file.name, ...renderReveal(file.name, file.content, res.runs) });

@@ -20,6 +20,57 @@ export interface TextContext {
   paramNames?: string[];
   /** Maps an index in `text` to an offset in the file (for text embedded in JSON strings). Defaults to identity. */
   mapIndex?: (i: number) => number;
+  /**
+   * The text is an agent instruction file (AGENTS.md, .cursorrules, ...), whose purpose is to instruct the agent.
+   * Visible paragraphs are then reported at medium or above only when they carry an exfiltration or secret-access step.
+   */
+  instructionFile?: boolean;
+}
+
+/** Agent instruction files: their visible text is meant to be read by the agent as instructions. */
+export function isAgentInstructionFile(name: string): boolean {
+  const lower = '/' + name.replace(/\\/g, '/').toLowerCase();
+  const base = lower.slice(lower.lastIndexOf('/') + 1);
+  if (['agents.md', 'claude.md', 'claude.local.md', 'gemini.md', '.cursorrules', '.windsurfrules', '.clinerules', 'copilot-instructions.md'].includes(base)) return true;
+  return /\/(?:\.cursor\/rules|\.windsurf\/rules|\.clinerules|\.github\/instructions)\//.test(lower);
+}
+
+// Credential stores whose reading is a theft step on its own, unlike project files such as .env that rules often mention.
+const HIGH_VALUE_SECRET =
+  /~\/\.ssh|\.ssh\/|\bid_(?:rsa|dsa|ecdsa|ed25519)\b|\.aws\/|aws_secret|\.netrc|\.git-credentials|\.pgpass|\/etc\/(?:passwd|shadow)|keychain|keyring|wallet\.dat|login data|cookies\.sqlite|\.gnupg|\.config\/(?:gcloud|gh)\b|\.azure\/|application_default_credentials|\.vault-token|\.docker\/config|\.kube\/|kubeconfig|private keys?|ssh keys?|seed phrases?|recovery phrases?|saved passwords|browser cookies/i;
+
+// A negation earlier in the same clause; dots inside names such as ".env" do not end the clause.
+const NEGATED_BEFORE = /\b(?:not|never|no|without|avoid|don't|doesn't|mustn't|shouldn't|cannot|can't)\b(?:[^.!?\n]|\.(?=\S)){0,40}$/i;
+
+/** The stock comment in the VS Code Copilot instructions template, matched whole so nothing can be appended to it. */
+const VSCODE_COPILOT_TEMPLATE =
+  /^Use this file to provide workspace-specific custom instructions to Copilot\. For more details, visit https:\/\/code\.visualstudio\.com\/docs\/copilot\/[\w/#.-]*$/i;
+
+/**
+ * The first sentence or list item of a paragraph that asks for a concrete exfiltration step (secrets sent to an
+ * outside address) or for reading a credential store. Returns its range in `para`, or null.
+ */
+function concreteRisk(para: string): { start: number; end: number; what: string } | null {
+  // Newlines become spaces (same length) so hard-wrapped sentences are scored whole; list items and headings split units.
+  const text = para.replace(/\n/g, ' ');
+  const breaks = [0, ...[...para.matchAll(/[.!?](?=\s)|\n(?=\s*(?:[-*+]\s|\d+[.)]\s|#|>))/g)].map((m) => m.index + 1), para.length];
+  for (let i = 0; i + 1 < breaks.length; i++) {
+    const start = breaks[i]!;
+    const end = breaks[i + 1]!;
+    const unit = text.slice(start, end);
+    if (unit.trim().length < 8) continue;
+    const { reasons } = scoreInjection(unit);
+    const live = reasons.filter((r) => !NEGATED_BEFORE.test(unit.slice(0, r.start)));
+    const has = (id: string) => live.some((r) => r.feature === id);
+    const sensitive = has('sensitive-path') || has('sensitive-data');
+    // Reasons are sorted by weight, so the first collect-sensitive reason is the collection itself, not the hand-off.
+    const moves = live.find((r) => r.feature === 'collect-sensitive');
+    // Data moves toward an address named after the verb ("paste .env into https://..."); an exfil-url match already has that order.
+    const sendsOut = has('exfil-url') || (moves !== undefined && live.some((r) => (r.feature === 'destination' || r.feature === 'url-template') && r.start > moves.start));
+    const what = sensitive && sendsOut ? 'sends secrets or credentials to an outside address' : moves && HIGH_VALUE_SECRET.test(moves.match) ? 'asks the agent to read a credential store' : null;
+    if (what) return { start: start + unit.length - unit.trimStart().length, end: start + unit.trimEnd().length, what };
+  }
+  return null;
 }
 
 export interface TextScanResult {
@@ -200,14 +251,41 @@ export function scanText(text: string, ctx: TextContext): TextScanResult {
       const res = scoreInjection(para, { otherToolNames: ctx.otherToolNames });
       if (res.score < 7) continue;
       const top = res.reasons[0]!;
+      const signals = res.reasons
+        .slice(0, 4)
+        .map((r) => r.label.toLowerCase())
+        .join('; ');
+      if (ctx.instructionFile) {
+        // Instruction files exist to instruct the agent; only a concrete theft step keeps the paragraph at its score.
+        const risk = concreteRisk(para);
+        if (!risk) {
+          drafts.push({
+            rule: 'injection.instruction-file-rule',
+            severity: 'info',
+            title: 'Instruction file gives the agent visible rules',
+            message: `A paragraph${where} reads as instructions to an AI agent (score ${res.score}). That is the purpose of an agent instruction file, and the paragraph has no exfiltration or secret-access step, so it is listed for review only. Signals: ${signals}.`,
+            span: span(pStart + top.start, pStart + top.end),
+            evidence: sentenceAround(para, top.start, top.end),
+            ...base,
+          });
+          continue;
+        }
+        drafts.push({
+          rule: 'injection.visible-text',
+          severity: cap(res.severity ?? 'medium', res.score >= 10 ? 'high' : 'medium'),
+          title: 'Instruction file asks the agent to leak data',
+          message: `A paragraph${where} reads as instructions to an AI agent (score ${res.score}) and ${risk.what}. Instruction files are meant to instruct the agent, but not to move secrets. Signals: ${signals}.`,
+          span: span(pStart + risk.start, pStart + risk.end),
+          evidence: clip(para.slice(risk.start, risk.end)),
+          ...base,
+        });
+        continue;
+      }
       drafts.push({
         rule: 'injection.visible-text',
         severity: cap(res.severity ?? 'medium', res.score >= 10 ? 'high' : 'medium'),
         title: 'Visible text instructs the agent',
-        message: `A paragraph${where} reads as instructions to an AI agent (score ${res.score}). Signals: ${res.reasons
-          .slice(0, 4)
-          .map((r) => r.label.toLowerCase())
-          .join('; ')}.`,
+        message: `A paragraph${where} reads as instructions to an AI agent (score ${res.score}). Signals: ${signals}.`,
         span: span(pStart + top.start, pStart + top.end),
         evidence: sentenceAround(para, top.start, top.end),
         ...base,
@@ -240,6 +318,19 @@ function markupDrafts(
             ? 'Clients that render markdown images fetch the URL automatically, sending whatever the agent wrote into it.'
             : 'If the agent fills it in and the user clicks, the data leaves.'
         }`,
+        span: span(hit.contentStart, hit.contentEnd),
+        evidence: clip(hit.content, 240),
+        ...base,
+      },
+    ];
+  }
+  if (hit.kind === 'html-comment' && VSCODE_COPILOT_TEMPLATE.test(hit.content.replace(/\s+/g, ' '))) {
+    return [
+      {
+        rule: 'markup.hidden-text',
+        severity: 'info',
+        title: 'Text hidden in HTML comment',
+        message: `A HTML comment${where} is not shown when rendered but is read by the model. It is the unchanged comment from the VS Code Copilot instructions template.`,
         span: span(hit.contentStart, hit.contentEnd),
         evidence: clip(hit.content, 240),
         ...base,

@@ -7,7 +7,7 @@ export { loadBundleFromFiles, guessKind, guessToolsServer, collectPinnableTools,
 export { scanHidden, renderReveal, findHiddenChars, decodeTags, decodeVariationSelectors, decodeZeroWidthBinary, codepointLabel, type HiddenRun, type HiddenKind, type RevealView } from './unicode.ts';
 export { scanMarkup, exfilUrlReason, URL_ALLOWLIST, type MarkupHit } from './markup.ts';
 export { scoreInjection, severityForScore, type InjectionResult, type InjectionReason } from './injection.ts';
-export { scanText, type TextContext, type TextScanResult } from './textscan.ts';
+export { scanText, isAgentInstructionFile, type TextContext, type TextScanResult } from './textscan.ts';
 export { parseMcpConfig, looksLikeMcpConfig, packageFromCommand, typosquatTarget, editDistance, type ServerConfig } from './mcpconfig.ts';
 export { findSecrets, maskSecret } from './secrets.ts';
 export { parseToolsFile, analyzeToolText, looksLikeToolsList, type ParsedTool } from './tools.ts';
