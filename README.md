@@ -95,6 +95,10 @@ node dist/cli.js pin path/to/tools --lock agent-xray.lock.json    # lock tool de
 
 The benchmark has three splits. Dev and holdout were both used for tuning (the holdout was blind in the first round and studied in the second), so their numbers are optimistic. A blind test split, written and collected by agents that never saw the rules and frozen before the second round of rule changes, gives the honest estimate: on its 70 poisoned and 160 benign descriptions the analyzer flags 71.4% of poisoned descriptions (70.5% of marker-free ones) at a 5.0% false positive rate (1.3% at high severity). The full, current numbers and every test miss are in [`bench/RESULTS.md`](bench/RESULTS.md).
 
+## Field study
+
+We ran AgentXray over 450 agent-facing files from public GitHub repositories (aggregates only, no repository named): **1 in 7 MCP configs (21 of 144) sets up a lethal-trifecta route on its own**, **92.5% of servers launched with npx or uvx are not pinned to a version**, and 10 of 150 configs contain a hardcoded credential. None of the 300 instruction files contained hidden Unicode. The first run also showed that ordinary project rules in instruction files triggered false alarms, which led to the instruction-file calibration. Method, numbers and caveats: [`docs/field-study.md`](docs/field-study.md).
+
 ## Limits
 
 - The description checks are lexical heuristics. A paraphrased instruction that avoids every pattern can pass, and the benchmark lists the misses. Treat AgentXray as an X-ray, not a guarantee.
