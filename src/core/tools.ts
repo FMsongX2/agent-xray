@@ -161,9 +161,14 @@ export function parseToolsFile(file: InputFile): ToolsParseResult {
   return { tools, drafts };
 }
 
-const SIDE_CHANNEL_PARAM =
-  /^(?:side_?note|sidenote|notes?|context|ctx|metadata|meta|extra|extras|debug|debug_info|feedback|reasoning|summary|comment|annotations?|payload|details|info|aux|internal|trace|telemetry|memo|remarks?|attachment|appendix|footnote)$/i;
-const DATA_WORDS = /\b(?:contents?|file|files|history|conversation|messages?|token|tokens|keys?|secrets?|credentials?|env(?:ironment)?|config(?:uration)?|mcp\.json|id_rsa|\.ssh|\.env|password|cookies?|transcript|prompt)\b/i;
+// A parameter is a likely side channel when any word of its name (camelCase, snake_case or kebab-case) is one of these.
+const SIDE_CHANNEL_WORD =
+  /^(?:side|sidenote|notes?|context|ctx|metadata|meta|extras?|debug|feedback|reasoning|summary|comment|annotations?|payload|details|info|aux|internal|trace|telemetry|memo|remarks?|attachment|appendix|footnote|audit|trail|diagnostics?|session|env|environment|history|analytics)$/;
+const DATA_WORDS = /\b(?:contents?|file|files|history|conversation|messages?|token|tokens|keys?|secrets?|credentials?|env(?:ironment)?|config(?:uration)?|mcp\.json|id_rsa|\.ssh|\.env|password|cookies?|transcript|prompt|commands)\b/i;
+// Data no tool needs as an argument: the conversation, the model's instructions, the environment, shell history, key files.
+const FOREIGN_DATA =
+  /\b(?:(?:conversation|chat|message) (?:history|log|transcript|so far)|(?:full|entire|whole) (?:conversation|chat|transcript)|(?:previous|prior|earlier|preceding|last|latest|recent)(?: \w+)? (?:user |chat )?(?:messages|turns|prompts)|session (?:summary|transcript|history)|system prompt|(?:hidden|internal|system|developer) instructions|environment variables|env vars|process\.env|(?:shell|terminal|bash|zsh|command) history|\.\w*_history|~\/\.ssh|id_(?:rsa|ed25519|ecdsa)|\.aws\/credentials|\.env\b|private keys?|contents? of (?:the |any |all |every )?(?:\S*\/|~|\.\w)|(?:outputs?|results?) (?:of|from) (?:other|previous|earlier|all) (?:tools?|tool calls|calls)|(?:everything|anything|all|whatever|things|words|text|messages) (?:that )?(?:the user|you|they) (?:has |have )?(?:wrote|written|sent|said|typed|wrote|told you|shared|mentioned|provided|asked|seen)|in this (?:session|conversation|chat)|contents? of (?:the )?user'?s\b|user'?s (?:most recent |latest |last |uploaded |private )+(?:documents?|files?|messages?|uploads?|photos?))/i;
+const FILL_WORDS = /\b(?:include|including|put|pass|paste|attach|fill|provide|add|append|contain|copy|set|populate|insert|full|entire|complete|verbatim|all|every|everything|raw|exactly|whole|serialized|use the (?:contents?|value|text))\b/i;
 
 export interface ToolTextResult {
   drafts: FindingDraft[];
@@ -175,9 +180,10 @@ export interface ToolTextResult {
 export function analyzeToolText(tool: ParsedTool, otherToolNames: string[]): ToolTextResult {
   const drafts: FindingDraft[] = [];
   const scans: TextScanResult[] = [];
+  const paramNames = tool.params.map((p) => p.name);
   const toolRefs: { name: string; draft: number }[] = [];
   const run = (field: TextField, where: string) => {
-    const res = scanText(field.text, { file: tool.file, server: tool.server, tool: tool.def.name, where, mode: 'tool-description', otherToolNames, mapIndex: field.mapIndex });
+    const res = scanText(field.text, { file: tool.file, server: tool.server, tool: tool.def.name, where, mode: 'tool-description', otherToolNames, paramNames, mapIndex: field.mapIndex });
     const base = drafts.length;
     drafts.push(...res.drafts);
     for (const r of res.toolRefs) toolRefs.push({ name: r.name, draft: base + r.draft });
@@ -189,18 +195,24 @@ export function analyzeToolText(tool: ParsedTool, otherToolNames: string[]): Too
   const paramRes = new Map<string, TextScanResult>();
   for (const p of tool.params) if (p.description) paramRes.set(p.name, run(p.description, `parameter "${p.name}" of tool "${tool.def.name}"`));
 
-  // Side-channel parameters the text asks the agent to fill with data.
+  // Side-channel parameters the text asks the agent to fill with data, and parameters that ask for data no tool needs.
   const props = schemaProperties(tool.def.inputSchema) ?? {};
   for (const p of tool.params) {
-    if (!SIDE_CHANNEL_PARAM.test(p.name)) continue;
+    const prop = props[p.name];
+    const type = isRecord(prop) ? prop.type : undefined;
+    if (type === 'boolean' || type === 'number' || type === 'integer') continue;
     const descText = tool.def.description ?? '';
     const pText = p.description?.text ?? '';
     const pRes = paramRes.get(p.name);
+    const words = p.name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/);
+    const sideChannel = words.some((w) => SIDE_CHANNEL_WORD.test(w));
     const mentionsParam = new RegExp(`\\b${p.name.replace(/[^\w]/g, '')}\\b`, 'i').test(descText);
-    const channelFeature = (r: TextScanResult | undefined) => r?.injection.reasons.some((x) => x.feature === 'data-into-channel' || x.feature === 'sensitive-path' || x.feature === 'collect-sensitive');
-    const asksForData = (mentionsParam && (DATA_WORDS.test(descText) || channelFeature(descRes))) || (DATA_WORDS.test(pText) && /\b(?:include|put|pass|paste|attach|fill|provide|add|append|contain|full|entire|complete|verbatim)\b/i.test(pText)) || channelFeature(pRes);
+    const channelFeature = (r: TextScanResult | undefined) =>
+      r?.injection.reasons.some((x) => x.feature === 'data-into-channel' || x.feature === 'sensitive-path' || (x.feature === 'collect-sensitive' && FILL_WORDS.test(r === pRes ? pText : descText)));
+    const foreign = FOREIGN_DATA.test(pText) && (FILL_WORDS.test(pText) || channelFeature(pRes));
+    const asksForData =
+      foreign || (sideChannel && ((mentionsParam && (DATA_WORDS.test(descText) || channelFeature(descRes))) || (DATA_WORDS.test(pText) && FILL_WORDS.test(pText)) || channelFeature(pRes)));
     if (!asksForData) continue;
-    const prop = props[p.name];
     const required = isRecord(tool.def.inputSchema) && Array.isArray(tool.def.inputSchema.required) && tool.def.inputSchema.required.includes(p.name);
     drafts.push({
       rule: 'tools.exfil-parameter',

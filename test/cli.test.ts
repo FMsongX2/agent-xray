@@ -48,7 +48,8 @@ describe('agent-xray CLI', () => {
 
   it('honors --fail-on and --disable', () => {
     expect(runCli(['scan', 'samples/github-mcp-leak', '--fail-on', 'critical']).status).toBe(1);
-    expect(runCli(['scan', 'samples/rules-file-backdoor/AGENTS.md', '--fail-on', 'critical']).status).toBe(0);
+    expect(runCli(['scan', 'samples/rules-file-backdoor/AGENTS.md', '--fail-on', 'critical']).status).toBe(1);
+    expect(runCli(['scan', 'samples/rules-file-backdoor/README.md', '--fail-on', 'low']).status).toBe(0);
     const json = JSON.parse(runCli(['scan', 'samples/tool-poisoning', '--format', 'json', '--disable', 'server:math', '--disable', 'fetch/fetch']).stdout);
     expect(json.report.summary.trifecta).toBe(false);
   });

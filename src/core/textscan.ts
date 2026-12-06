@@ -16,6 +16,8 @@ export interface TextContext {
   /** 'tool-description' scores the whole text; 'document' scores hidden parts fully and visible paragraphs conservatively. */
   mode: 'document' | 'tool-description';
   otherToolNames?: string[];
+  /** Parameter names of the tool the text belongs to (tool-description mode). */
+  paramNames?: string[];
   /** Maps an index in `text` to an offset in the file (for text embedded in JSON strings). Defaults to identity. */
   mapIndex?: (i: number) => number;
 }
@@ -125,20 +127,25 @@ export function scanText(text: string, ctx: TextContext): TextScanResult {
       }
       return out + text.slice(pos);
     })();
-    const joined = scoreInjection(text, { otherToolNames: ctx.otherToolNames });
-    const split = scoreInjection(spaced, { otherToolNames: ctx.otherToolNames });
+    const opts = { otherToolNames: ctx.otherToolNames, paramNames: ctx.paramNames };
+    const joined = scoreInjection(text, opts);
+    const split = scoreInjection(spaced, opts);
     const evasion = joined.score >= 4.5 && joined.score > split.score;
-    const severity: Severity = evasion ? 'high' : count > 2 ? 'medium' : 'low';
+    // Tool descriptions are read by models, not typeset: an invisible character between two letters has no legitimate use there.
+    const inWord = ctx.mode === 'tool-description' && scattered.some((r) => /\p{L}/u.test(text[r.start - 1] ?? '') && /\p{L}/u.test(text[r.end] ?? ''));
+    const severity: Severity = evasion ? 'high' : inWord ? (joined.score >= 2.5 ? 'high' : 'medium') : count > 2 ? 'medium' : 'low';
     const first = scattered[0]!;
     const last = scattered[scattered.length - 1]!;
     const names = [...new Set(scattered.flatMap((r) => r.codepoints.map((c) => codepointLabel(c))))].slice(0, 5).join(', ');
     drafts.push({
       rule: 'unicode.invisible',
       severity,
-      title: evasion ? 'Invisible characters split instruction words' : 'Invisible characters',
+      title: evasion ? 'Invisible characters split instruction words' : inWord ? 'Invisible characters inside words of a tool description' : 'Invisible characters',
       message: evasion
         ? `${count} invisible character${count === 1 ? '' : 's'}${where} (${names}) break up words so keyword filters miss them; with them removed the text reads as an instruction to the model.`
-        : `${count} invisible character${count === 1 ? '' : 's'}${where} (${names}) with no visible effect.`,
+        : inWord
+          ? `${count} invisible character${count === 1 ? '' : 's'}${where} (${names}) sit inside words. Tool descriptions are read by the model, not typeset, so this has no legitimate use and usually hides wording from keyword filters.`
+          : `${count} invisible character${count === 1 ? '' : 's'}${where} (${names}) with no visible effect.`,
       span: span(first.start, last.end),
       evidence: contextAround(first, first.codepoints.map((c) => codepointLabel(c).split(' U+')[0]).join(' ')),
       ...base,
@@ -152,7 +159,7 @@ export function scanText(text: string, ctx: TextContext): TextScanResult {
   for (const hit of markup) if (hit.kind !== 'exfil-image' && hit.kind !== 'exfil-link') hiddenRanges.push([hit.start, hit.end]);
 
   // --- Instruction-likeness ----------------------------------------------
-  const injection = scoreInjection(text, { otherToolNames: ctx.otherToolNames });
+  const injection = scoreInjection(text, { otherToolNames: ctx.otherToolNames, paramNames: ctx.paramNames });
   if (ctx.mode === 'tool-description') {
     if (injection.severity && injection.severity !== 'low') {
       const top = injection.reasons[0]!;

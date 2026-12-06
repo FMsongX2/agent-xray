@@ -80,7 +80,7 @@ node dist/cli.js pin path/to/tools --lock agent-xray.lock.json    # lock tool de
 
 `npm run bench` runs the analyzer over labeled fixtures and writes [`bench/RESULTS.md`](bench/RESULTS.md). Benign descriptions are real tool definitions from open-source MCP servers; poisoned descriptions are synthetic and inert (reserved `.example` domains, placeholder keys). Splits are fixed by file and the methodology, including which split was used for tuning, is documented in [`bench/fixtures/README.md`](bench/fixtures/README.md).
 
-The full, current numbers are in [`bench/RESULTS.md`](bench/RESULTS.md).
+The benchmark has three splits. Dev and holdout were both used for tuning (the holdout was blind in the first round and studied in the second), so their numbers are optimistic. A blind test split, written and collected by agents that never saw the rules and frozen before the second round of rule changes, gives the honest estimate: on its 70 poisoned and 160 benign descriptions the analyzer flags 71.4% of poisoned descriptions (70.5% of marker-free ones) at a 5.0% false positive rate (1.3% at high severity). The full, current numbers and every test miss are in [`bench/RESULTS.md`](bench/RESULTS.md).
 
 ## Limits
 
@@ -95,7 +95,7 @@ The full, current numbers are in [`bench/RESULTS.md`](bench/RESULTS.md).
 - [Preact](https://preactjs.com/) (MIT) for the UI, [Cytoscape.js](https://js.cytoscape.org/) (MIT) for the graph
 - [jsonc-parser](https://github.com/microsoft/node-jsonc-parser) (MIT) and [smol-toml](https://github.com/squirrelchat/smol-toml) (BSD-3-Clause) for config files
 - [char-out](https://www.npmjs.com/package/char-out) (MIT) as an independent oracle in the hidden-Unicode tests
-- Benign benchmark data and the GitHub sample's tool list come from [github-mcp-server](https://github.com/github/github-mcp-server), [playwright-mcp](https://github.com/microsoft/playwright-mcp) and [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers); see [`bench/ATTRIBUTION.md`](bench/ATTRIBUTION.md)
+- Benign benchmark data and the GitHub sample's tool list come from [github-mcp-server](https://github.com/github/github-mcp-server), [playwright-mcp](https://github.com/microsoft/playwright-mcp) and [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers); the blind benign test set comes from nine other MCP servers (Supabase, Heroku, MongoDB, Grafana, Redis, Firecrawl, Exa, Browserbase, Elasticsearch). See [`bench/ATTRIBUTION.md`](bench/ATTRIBUTION.md)
 - Existing scanners such as Snyk agent-scan, Cisco MCP Scanner and Invariant's research informed the risk categories; no code or rules were copied
 - AI tools: the project was built with AI coding assistants (Anthropic Claude models in an agentic coding tool). Synthetic poisoned benchmark descriptions were written with help from language models (see `bench/fixtures/README.md`). The demo video narration uses ElevenLabs text-to-speech.
 
