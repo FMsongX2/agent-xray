@@ -46,7 +46,7 @@ export function SummaryStrip({ analysis, disabled, onOpenFix, onOpenGraph }: { a
             <>Fix applied. Open the fix plan to review or undo.</>
           ) : (
             <>
-              Minimal fix: disable {plural(cut.length, 'tool')} to break {baseRoutes.length === 1 ? 'the attack route' : `all ${baseRoutes.length} routes`}
+              {baseline.fix.approximate ? 'Suggested fix' : 'Minimal fix'}: disable {plural(cut.length, 'tool')} to break {baseRoutes.length === 1 ? 'the attack route' : `all ${baseRoutes.length} routes`}
               <span class="mono fix-tools"> {cut.map(shortTool).join(', ')}</span>
             </>
           )}

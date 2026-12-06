@@ -51,10 +51,12 @@ export function FixPlanTab({ analysis, disabled, onToggle, onSet, onReplay }: { 
             </div>
             <div class="fix-body">
               <h3>
-                Minimal fix: disable {plural(cut.length, 'tool')}
+                {baseline.fix.approximate ? 'Suggested fix' : 'Minimal fix'}: disable {plural(cut.length, 'tool')}
               </h3>
               <p class="muted">
-                The smallest set of tools whose removal breaks every attack route ({plural(baseline.fix.pathsBroken, 'path')} in total). Other tools keep working.
+                {baseline.fix.approximate
+                  ? `A set of tools whose removal breaks every attack route (${plural(baseline.fix.pathsBroken, 'path')} in total). There are too many tools and paths to prove it is the smallest such set. Other tools keep working.`
+                  : `The smallest set of tools whose removal breaks every attack route (${plural(baseline.fix.pathsBroken, 'path')} in total). Other tools keep working.`}
               </p>
               <ul class="cut-list">
                 {cut.map((id) => {

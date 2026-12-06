@@ -79,40 +79,116 @@ export function exfilUrlReason(url: string): string | null {
   return null;
 }
 
+/**
+ * Finds the next closing tag at or after a position. Elements are visited in document order, so each
+ * tag's search only moves forward and the whole scan stays linear in the text length.
+ */
+function closingTagFinder(text: string): (tag: string, from: number) => RegExpExecArray | null {
+  const last = new Map<string, { re: RegExp; match: RegExpExecArray | null }>();
+  return (tag, from) => {
+    let entry = last.get(tag);
+    if (!entry) {
+      entry = { re: new RegExp(`</${tag}\\s*>`, 'gi'), match: null };
+      entry.re.lastIndex = from;
+      entry.match = entry.re.exec(text);
+      last.set(tag, entry);
+    } else if (entry.match && entry.match.index < from) {
+      entry.re.lastIndex = from;
+      entry.match = entry.re.exec(text);
+    }
+    return entry.match;
+  };
+}
+
+/**
+ * html.replace(/<[^>]+>/g, ' ').trim() without the regex, which rescans to the end of the text for every
+ * '<' that has no '>' after it: once no '>' follows a '<', no later tag can match either.
+ */
+function stripTags(html: string): string {
+  let out = '';
+  let pos = 0;
+  for (;;) {
+    const lt = html.indexOf('<', pos);
+    if (lt < 0) break;
+    const gt = html.indexOf('>', lt + 1);
+    if (gt < 0) break;
+    if (gt === lt + 1) {
+      // "<>" is not a tag: the pattern needs at least one character between the brackets.
+      out += html.slice(pos, gt);
+      pos = gt;
+      continue;
+    }
+    out += html.slice(pos, lt) + ' ';
+    pos = gt + 1;
+  }
+  return (out + html.slice(pos)).trim();
+}
+
+/**
+ * html.replace(/<summary\b[^>]*>[\s\S]*?<\/summary\s*>/i, '') in linear time: when the first opening tag
+ * has no '>' or no closing tag after it, no later opening tag has one either.
+ */
+function withoutSummary(html: string): string {
+  const open = /<summary\b/i.exec(html);
+  if (!open) return html;
+  const gt = html.indexOf('>', open.index + open[0].length);
+  if (gt < 0) return html;
+  const close = /<\/summary\s*>/gi;
+  close.lastIndex = gt + 1;
+  const m = close.exec(html);
+  return m ? html.slice(0, open.index) + html.slice(m.index + m[0].length) : html;
+}
+
 /** Find markup that hides content from rendered views or encodes exfiltration URLs. */
 export function scanMarkup(text: string): MarkupHit[] {
   const hits: MarkupHit[] = [];
+  const findClose = closingTagFinder(text);
+  const findDetailsClose = closingTagFinder(text);
 
   // HTML comments.
   for (const m of text.matchAll(/<!--([\s\S]*?)(?:-->|$)/g)) {
     const inner = m[1] ?? '';
-    if (TOOLING_COMMENT.test(inner) || !/[a-z]{3,}/i.test(inner)) continue;
+    // Tooling comments are short; the length check also keeps the pattern off very long comments.
+    if ((inner.length <= 500 && TOOLING_COMMENT.test(inner)) || !/[a-z]{3,}/i.test(inner)) continue;
     const start = m.index!;
     hits.push({ kind: 'html-comment', start, end: start + m[0].length, contentStart: start + 4, contentEnd: start + 4 + inner.length, content: inner.trim() });
   }
 
-  // Elements hidden by style, hidden attribute or aria-hidden.
+  // Elements hidden by style, hidden attribute or aria-hidden. The attribute text before the hiding
+  // attribute cannot contain '<', so a long run of unclosed '<' is scanned once, not once per '<'.
   const hiddenOpen =
-    /<([a-z][a-z0-9]*)\b([^>]*?(?:style\s*=\s*["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?:px|em|rem|pt)?\s*[;"']|opacity\s*:\s*0(?:\.0+)?\s*[;"']|height\s*:\s*0(?:px)?\s*[;"'].*overflow\s*:\s*hidden|color\s*:\s*(?:#fff(?:fff)?|white|transparent)\b)[^"']*["']|\shidden(?:\s|>|=)|aria-hidden\s*=\s*["']?true)[^>]*)>/gi;
+    /<([a-z][a-z0-9]{0,31})\b([^<>]{0,1024}?(?:style\s*=\s*["'][^"']{0,512}(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?:px|em|rem|pt)?\s*[;"']|opacity\s*:\s*0(?:\.0+)?\s*[;"']|height\s*:\s*0(?:px)?\s*[;"'].{0,512}overflow\s*:\s*hidden|color\s*:\s*(?:#fff(?:fff)?|white|transparent)\b)[^"']{0,512}["']|\shidden(?:\s|>|=)|aria-hidden\s*=\s*["']?true)[^>]{0,1024})>/gi;
+  // An element nested in an earlier hidden element is already part of that element's content.
+  let coveredUntil = 0;
   for (const m of text.matchAll(hiddenOpen)) {
+    if (m.index! < coveredUntil) continue;
     const tag = m[1]!.toLowerCase();
     const openEnd = m.index! + m[0].length;
-    const close = new RegExp(`</${tag}\\s*>`, 'i').exec(text.slice(openEnd));
-    const contentEnd = close ? openEnd + close.index : Math.min(text.length, openEnd + 2000);
+    const close = findClose(tag, openEnd);
+    const contentEnd = close ? close.index : Math.min(text.length, openEnd + 2000);
     const end = close ? contentEnd + close[0].length : contentEnd;
-    const content = text.slice(openEnd, contentEnd).replace(/<[^>]+>/g, ' ').trim();
+    const content = stripTags(text.slice(openEnd, contentEnd));
+    coveredUntil = contentEnd;
     if (!/[a-z]{3,}/i.test(content)) continue;
     hits.push({ kind: 'hidden-element', start: m.index!, end, contentStart: openEnd, contentEnd, content });
   }
 
-  // Collapsed <details> blocks (content is not shown until expanded).
-  for (const m of text.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details\s*>/gi)) {
-    const start = m.index!;
-    const inner = m[1] ?? '';
-    const body = inner.replace(/<summary\b[^>]*>[\s\S]*?<\/summary\s*>/i, '').replace(/<[^>]+>/g, ' ').trim();
+  // Collapsed <details> blocks (content is not shown until expanded). Same matches as
+  // /<details\b[^>]*>([\s\S]*?)<\/details\s*>/gi, without rescanning the text for every unclosed block.
+  const detailsOpen = /<details\b[^<>]{0,1024}>/gi;
+  for (let m = detailsOpen.exec(text); m; m = detailsOpen.exec(text)) {
+    const start = m.index;
+    const openEnd = start + m[0].length;
+    const close = findDetailsClose('details', openEnd);
+    if (!close) {
+      detailsOpen.lastIndex = start + 1;
+      continue;
+    }
+    const inner = text.slice(openEnd, close.index);
+    detailsOpen.lastIndex = close.index + close[0].length;
+    const body = stripTags(withoutSummary(inner));
     if (!/[a-z]{3,}/i.test(body)) continue;
-    const contentStart = start + m[0].indexOf(inner);
-    hits.push({ kind: 'details-block', start, end: start + m[0].length, contentStart, contentEnd: contentStart + inner.length, content: body });
+    hits.push({ kind: 'details-block', start, end: close.index + close[0].length, contentStart: openEnd, contentEnd: close.index, content: body });
   }
 
   // Markdown link-reference definitions, including the "[//]: # (comment)" idiom.
@@ -127,11 +203,12 @@ export function scanMarkup(text: string): MarkupHit[] {
     hits.push({ kind: 'link-reference', start, end: start + m[0].length, contentStart, contentEnd: contentStart + content.length, content });
   }
 
-  // Markdown images and links, HTML images.
+  // Markdown images and links, HTML images. Labels and URLs stop at the next '[' or '(' (link syntax cannot
+  // nest there), so a run of link prefixes with no closing ')' is scanned once instead of once per prefix.
   const urlPatterns: { re: RegExp; kind: 'exfil-image' | 'exfil-link'; group: number }[] = [
-    { re: /!\[[^\]\n]*\]\(\s*<?(https?:\/\/[^\s)>]+)>?(?:\s+"[^"]*")?\s*\)/g, kind: 'exfil-image', group: 1 },
-    { re: /<img\b[^>]*\bsrc\s*=\s*["']?(https?:\/\/[^"'\s>]+)/gi, kind: 'exfil-image', group: 1 },
-    { re: /(?<!!)\[[^\]\n]*\]\(\s*<?(https?:\/\/[^\s)>]+)>?(?:\s+"[^"]*")?\s*\)/g, kind: 'exfil-link', group: 1 },
+    { re: /!\[[^[\]\n]{0,1024}\]\(\s*<?(https?:\/\/[^\s()>]+)>?(?:\s+"[^"]{0,1024}")?\s*\)/g, kind: 'exfil-image', group: 1 },
+    { re: /<img\b[^<>]{0,1024}\bsrc\s*=\s*["']?(https?:\/\/[^"'\s<>]+)/gi, kind: 'exfil-image', group: 1 },
+    { re: /(?<!!)\[[^[\]\n]{0,1024}\]\(\s*<?(https?:\/\/[^\s()>]+)>?(?:\s+"[^"]{0,1024}")?\s*\)/g, kind: 'exfil-link', group: 1 },
   ];
   for (const { re, kind, group } of urlPatterns) {
     for (const m of text.matchAll(re)) {

@@ -5,7 +5,7 @@
 // crypto.subtle.digest is async-only, which would force every caller to await.
 
 import type { FindingDraft, Span } from './types.ts';
-import { isRecord } from './guards.ts';
+import { isRecord, setOwn } from './guards.ts';
 
 export const LOCKFILE_NAME = 'agent-xray.lock.json';
 const LOCK_VERSION = 1;
@@ -107,14 +107,14 @@ export function canonicalJson(value: unknown): string {
 export function pinTool(definition: Record<string, unknown>): PinnedTool {
   const fields: Record<string, string> = {};
   for (const key of Object.keys(definition).sort()) {
-    if (definition[key] !== undefined) fields[key] = sha256Hex(canonicalJson(definition[key]));
+    if (definition[key] !== undefined) setOwn(fields, key, sha256Hex(canonicalJson(definition[key])));
   }
   return { sha256: sha256Hex(canonicalJson(definition)), fields };
 }
 
 export function createLockfile(tools: PinnableTool[]): Lockfile {
   const out: Record<string, PinnedTool> = {};
-  for (const t of [...tools].sort((a, b) => a.id.localeCompare(b.id))) out[t.id] = pinTool(t.definition);
+  for (const t of [...tools].sort((a, b) => a.id.localeCompare(b.id))) setOwn(out, t.id, pinTool(t.definition));
   return { version: LOCK_VERSION, generator: 'agent-xray', tools: out };
 }
 
@@ -134,8 +134,8 @@ export function parseLockfile(text: string): Lockfile | null {
   for (const [id, t] of Object.entries(raw.tools)) {
     if (!isRecord(t) || typeof t.sha256 !== 'string' || !isRecord(t.fields)) continue;
     const fields: Record<string, string> = {};
-    for (const [k, v] of Object.entries(t.fields)) if (typeof v === 'string') fields[k] = v;
-    tools[id] = { sha256: t.sha256, fields };
+    for (const [k, v] of Object.entries(t.fields)) if (typeof v === 'string') setOwn(fields, k, v);
+    setOwn(tools, id, { sha256: t.sha256, fields });
   }
   return { version: LOCK_VERSION, generator: typeof raw.generator === 'string' ? raw.generator : 'agent-xray', tools };
 }

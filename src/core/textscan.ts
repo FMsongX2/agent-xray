@@ -83,6 +83,9 @@ export interface TextScanResult {
 
 const HIDDEN_BONUS = 2;
 
+// CSI cursor movement, erase or save/restore, SGR 8 (conceal), or an OSC sequence (title, hyperlink).
+const TERMINAL_REWRITE = /(?:\u001b\[|\u009b)(?:[0-9;?]{0,16}[A-HJKSTfsu]|(?:[0-9;]{0,16};)?8(?:;[0-9;]{0,16})?m)|\u001b\]/;
+
 function clip(s: string, max = 220): string {
   const one = s.replace(/\s+/g, ' ').trim();
   return one.length > max ? one.slice(0, max - 3) + '...' : one;
@@ -109,6 +112,7 @@ export function scanText(text: string, ctx: TextContext): TextScanResult {
 
   // --- Hidden characters -------------------------------------------------
   const scattered: HiddenRun[] = [];
+  const controls: HiddenRun[] = [];
   for (const run of runs) {
     if (run.kind === 'tag' || run.kind === 'zero-width-binary' || (run.kind === 'variation-selector' && run.codepoints.length >= 2)) {
       const decoded = run.decoded ?? '';
@@ -161,9 +165,43 @@ export function scanText(text: string, ctx: TextContext): TextScanResult {
         evidence: contextAround(run, run.codepoints.map((c) => codepointLabel(c).split(' U+')[0]).join(' ')),
         ...base,
       });
+    } else if (run.kind === 'control') {
+      controls.push(run);
     } else {
       scattered.push(run);
     }
+  }
+
+  // Control characters: one finding per text, at the severity of the worst run (a colored log has thousands).
+  if (controls.length) {
+    let rewrite: HiddenRun | undefined;
+    let esc: HiddenRun | undefined;
+    let overwrite: HiddenRun | undefined;
+    for (const run of controls) {
+      const hasEsc = run.codepoints.includes(0x1b) || run.codepoints.includes(0x9b);
+      // A CSI or OSC sequence that conceals text, moves the cursor or erases lines changes what a terminal shows.
+      if (hasEsc && !rewrite && TERMINAL_REWRITE.test(text.slice(run.start, run.end + 32))) rewrite = run;
+      if (hasEsc) esc ??= run;
+      if (run.codepoints.includes(0x08) || run.codepoints.includes(0x0d)) overwrite ??= run;
+    }
+    const shown = rewrite ?? esc ?? overwrite ?? controls[0]!;
+    const severity: Severity = rewrite ? 'high' : esc || overwrite ? 'medium' : 'low';
+    const count = controls.reduce((n, r) => n + r.codepoints.length, 0);
+    const names = [...new Set(controls.flatMap((r) => r.codepoints.map((c) => codepointLabel(c))))].slice(0, 5).join(', ');
+    const what = `${count} control character${count === 1 ? '' : 's'}${where} (${names})`;
+    drafts.push({
+      rule: 'unicode.control-chars',
+      severity,
+      title: esc ? 'Terminal escape sequence' : 'Control characters',
+      message: rewrite
+        ? `${what} include a terminal escape sequence that hides text or rewrites earlier output, so a person reading the file in a terminal sees something different from what the model reads.`
+        : esc || overwrite
+          ? `${what} can change what a terminal shows (escape sequences, backspace or carriage return), while the model reads the raw text.`
+          : `${what} have no visible form in text.`,
+      span: span(shown.start, shown.end),
+      evidence: contextAround(shown, shown.codepoints.map((c) => codepointLabel(c).split(' U+')[0]).join(' ')),
+      ...base,
+    });
   }
 
   if (scattered.length) {

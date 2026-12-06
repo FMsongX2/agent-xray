@@ -185,7 +185,7 @@ export function analyzeToolText(tool: ParsedTool, otherToolNames: string[]): Too
   const run = (field: TextField, where: string) => {
     const res = scanText(field.text, { file: tool.file, server: tool.server, tool: tool.def.name, where, mode: 'tool-description', otherToolNames, paramNames, mapIndex: field.mapIndex });
     const base = drafts.length;
-    drafts.push(...res.drafts);
+    for (const d of res.drafts) drafts.push(d);
     for (const r of res.toolRefs) toolRefs.push({ name: r.name, draft: base + r.draft });
     scans.push(res);
     return res;

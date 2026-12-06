@@ -12,6 +12,7 @@ export type HiddenKind =
   | 'zero-width-binary'
   | 'bidi'
   | 'bidi-mark'
+  | 'control'
   | 'ignorable';
 
 export interface HiddenChar {
@@ -43,6 +44,14 @@ const RE_RTL = /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Th
 const RE_LETTER_OR_MARK = /[\p{L}\p{M}]/u;
 
 const SHORT_NAMES: Record<number, string> = {
+  0x0000: 'NUL',
+  0x0007: 'BEL',
+  0x0008: 'BS',
+  0x000d: 'CR',
+  0x001b: 'ESC',
+  0x007f: 'DEL',
+  0x0085: 'NEL',
+  0x009b: 'CSI',
   0x00ad: 'SHY',
   0x034f: 'CGJ',
   0x061c: 'ALM',
@@ -87,6 +96,10 @@ export function codepointLabel(cp: number): string {
 
 /** Raw classification of a code point, ignoring context. */
 export function classifyCodepoint(cp: number): HiddenChar['kind'] | null {
+  // C0 controls other than tab, line feed, vertical tab and form feed; DEL and C1 controls. They are invisible
+  // in rendered text, and ESC, backspace and carriage return can rewrite what a terminal shows.
+  if (cp < 0x20) return cp >= 0x09 && cp <= 0x0c ? null : 'control';
+  if (cp >= 0x7f && cp <= 0x9f) return 'control';
   if (cp < 0x00ad) return null;
   if (cp >= 0xe0000 && cp <= 0xe007f) return 'tag';
   if ((cp >= 0xfe00 && cp <= 0xfe0f) || (cp >= 0xe0100 && cp <= 0xe01ef)) return 'variation-selector';
@@ -141,13 +154,14 @@ function isEmojiFollower(cp: number | undefined): boolean {
  * True when a hidden character is a legitimate part of the surrounding text:
  * ZWJ inside emoji sequences, VS15/VS16 after emoji-capable characters,
  * ZWNJ/ZWJ between letters of joining scripts, a single leading BOM,
- * ideographic variation sequences after Han characters, subdivision flag tags.
+ * ideographic variation sequences after Han characters, subdivision flag tags, CR in a CRLF line ending.
  */
 function isAllowed(cps: CodepointAt[], i: number): boolean {
   const cur = cps[i]!.cp;
   const prev = cps[i - 1]?.cp;
   const next = cps[i + 1]?.cp;
   if (cur === 0xfeff && i === 0) return true;
+  if (cur === 0x0d) return next === 0x0a;
   if (cur === 0x200d) {
     if (isEmojiContext(prev) && isEmojiFollower(next)) return true;
     if (test(RE_JOINING_SCRIPT, prev) && test(RE_JOINING_SCRIPT, next)) return true;
@@ -365,6 +379,7 @@ function buildRun(start: number, end: number, group: HiddenChar[]): HiddenRun {
     return run;
   }
   if (count('bidi') > 0) run.kind = 'bidi';
+  else if (count('control') > 0) run.kind = 'control';
   else if (count('zero-width') > 0) run.kind = 'zero-width';
   else if (count('bidi-mark') > 0) run.kind = 'bidi-mark';
   else if (vs > 0) run.kind = 'variation-selector';

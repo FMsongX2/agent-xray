@@ -7,7 +7,7 @@ branding:
 
 inputs:
   paths:
-    description: Space-separated files or folders to scan, relative to the workspace.
+    description: Files or folders to scan, relative to the workspace, separated by spaces or newlines.
     required: false
     default: '.'
   fail-on:
@@ -19,7 +19,7 @@ inputs:
     required: false
     default: agent-xray.sarif
   disable:
-    description: Space-separated tool ids ('server/tool') or 'server:<name>' entries to treat as switched off.
+    description: Tool ids ('server/tool') or 'server:<name>' entries to treat as switched off, separated by spaces or newlines.
     required: false
     default: ''
 
@@ -52,14 +52,19 @@ runs:
         INPUT_FAIL_ON: ${{ inputs.fail-on }}
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
         INPUT_DISABLE: ${{ inputs.disable }}
+      # Written for Bash 3.2 (macOS runners): empty arrays are expanded with
+      # ${a[@]+"${a[@]}"} because "${a[@]}" on an empty array fails under set -u.
+      # read -d '' consumes every line of a multi-line input; it returns 1 at EOF.
       run: |
         set -euo pipefail
-        read -r -a scan_paths <<< "${INPUT_PATHS}"
+        scan_paths=()
+        read -r -d '' -a scan_paths <<< "${INPUT_PATHS}" || true
         disable_args=()
         if [ -n "${INPUT_DISABLE}" ]; then
-          read -r -a disabled <<< "${INPUT_DISABLE}"
-          for id in "${disabled[@]}"; do disable_args+=(--disable "$id"); done
+          disabled=()
+          read -r -d '' -a disabled <<< "${INPUT_DISABLE}" || true
+          for id in ${disabled[@]+"${disabled[@]}"}; do disable_args+=(--disable "$id"); done
         fi
-        node "$AGENT_XRAY_CLI" scan "${scan_paths[@]}" "${disable_args[@]}" --format sarif --out "$INPUT_SARIF_FILE"
+        node "$AGENT_XRAY_CLI" scan ${scan_paths[@]+"${scan_paths[@]}"} ${disable_args[@]+"${disable_args[@]}"} --format sarif --out "$INPUT_SARIF_FILE"
         echo "sarif-file=$INPUT_SARIF_FILE" >> "$GITHUB_OUTPUT"
-        FORCE_COLOR=1 node "$AGENT_XRAY_CLI" scan "${scan_paths[@]}" "${disable_args[@]}" --fail-on "$INPUT_FAIL_ON"
+        FORCE_COLOR=1 node "$AGENT_XRAY_CLI" scan ${scan_paths[@]+"${scan_paths[@]}"} ${disable_args[@]+"${disable_args[@]}"} --fail-on "$INPUT_FAIL_ON"

@@ -138,6 +138,7 @@ export function App() {
       const notes = [
         scan.files.length ? `Fetched ${scan.files.length} file${scan.files.length === 1 ? '' : 's'} from ${repo}@${scan.ref.branch}.` : `No agent instruction, rules, MCP config or README files found in ${repo}@${scan.ref.branch}.`,
         scan.truncated ? 'GitHub truncated the file listing of this large repository, so some files may be missing.' : '',
+        scan.rateLimited ? `GitHub's rate limit stopped the download part-way, so the files marked skipped were not scanned. ${scan.rateLimited.message}` : '',
       ].filter(Boolean);
       setGithub((g) => ({ status: 'done', repo, items: g.items, message: notes.join(' ') }));
       if (scan.files.length) loadFiles(scan.files);

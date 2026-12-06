@@ -1,8 +1,8 @@
 // Single entry point: InputBundle -> Report. Pure and deterministic.
 
-import type { Finding, FindingDraft, InputBundle, InputFile, Report, RevealEntry, Severity, Span, ToolNode } from './types.ts';
+import type { Finding, FindingDraft, InputBundle, InputFile, Report, RevealEntry, Severity, Span, ToolNode, UnreadInput } from './types.ts';
 import { SEVERITY_RANK } from './types.ts';
-import { parseMcpConfig, type ServerConfig } from './mcpconfig.ts';
+import { looksLikeMcpConfig, parseMcpConfig, type ServerConfig } from './mcpconfig.ts';
 import { parseToolsFile, analyzeToolText, type ParsedTool } from './tools.ts';
 import { scanText, isAgentInstructionFile } from './textscan.ts';
 import { renderReveal } from './unicode.ts';
@@ -67,15 +67,16 @@ export function analyze(bundle: InputBundle): Report {
     }
     if (file.kind === 'mcp-config') {
       const res = parseMcpConfig(file);
-      servers.push(...res.servers);
-      drafts.push(...res.drafts);
+      // Loops, not push(...array): a hostile file can yield more findings than the call-argument limit.
+      for (const s of res.servers) servers.push(s);
+      for (const d of res.drafts) drafts.push(d);
       const hidden = scanText(file.content, { file: file.name, mode: 'document' });
-      drafts.push(...hidden.drafts);
+      for (const d of hidden.drafts) drafts.push(d);
       if (hidden.runs.length) reveal.push({ file: file.name, ...renderReveal(file.name, file.content, hidden.runs) });
     } else if (file.kind === 'tools') {
       const res = parseToolsFile(file);
-      parsedTools.push(...res.tools);
-      drafts.push(...res.drafts);
+      for (const t of res.tools) parsedTools.push(t);
+      for (const d of res.drafts) drafts.push(d);
     } else {
       textFiles.push(file);
     }
@@ -124,7 +125,7 @@ export function analyze(bundle: InputBundle): Report {
   for (const file of textFiles) {
     const res = scanText(file.content, { file: file.name, mode: 'document', otherToolNames: allToolNames, instructionFile: isAgentInstructionFile(file.name) });
     for (const r of res.toolRefs) mentionedTools.add(r.name.toLowerCase());
-    drafts.push(...res.drafts);
+    for (const d of res.drafts) drafts.push(d);
     reveal.push({ file: file.name, ...renderReveal(file.name, file.content, res.runs) });
   }
   const textDrafts = drafts.slice(textDraftStart);
@@ -139,7 +140,7 @@ export function analyze(bundle: InputBundle): Report {
       shadowCandidates.push({ from: `${e.server}/${e.def.name}`, name: r.name, draft: res.drafts[r.draft]! });
       mentionedTools.add(r.name.toLowerCase());
     }
-    drafts.push(...res.drafts);
+    for (const d of res.drafts) drafts.push(d);
     if (res.scans.some((s) => s.runs.length)) toolRevealFiles.add(e.parsed.file);
   }
   for (const f of files) {
@@ -179,17 +180,31 @@ export function analyze(bundle: InputBundle): Report {
     drafts.push(...pinDrafts(diffLockfile(lock, createLockfile(pinnable)), pinnable, lockSpan));
   }
 
+  // --- Inputs that were not read, or read only in part -------------------------------
+  for (const u of bundle.unread ?? []) drafts.push(unreadDraft(u));
+
   // --- Stable ids -------------------------------------------------------------------
   const idOf = assignIds(drafts);
 
   // --- Tool nodes -------------------------------------------------------------------
-  const toolSeverity = new Map<string, Severity>();
-  const tools: ToolNode[] = entries.map((e) => {
+  // The same tool can be listed twice (two copies of a tools/list result); it is one node
+  // with the capabilities of every definition, so paths are not counted twice.
+  const entriesById = new Map<string, ToolEntry[]>();
+  for (const e of entries) {
     const id = `${e.server}/${e.def.name}`;
+    entriesById.set(id, [...(entriesById.get(id) ?? []), e]);
+  }
+  const toolSeverity = new Map<string, Severity>();
+  const tools: ToolNode[] = [...entriesById].map(([id, group]) => {
+    const e = group[0]!;
     const own = drafts.filter((d) => d.server === e.server && d.tool === e.def.name);
-    const cls: Classification = e.wildcard ? classifyUnknownServer(e.server, e.wildcard.commandLine) : classifyTool(e.def, e.known);
-    const caps = new Set(cls.caps);
-    const reasons = [...cls.reasons];
+    const caps = new Set<string>();
+    const reasons: string[] = [];
+    for (const g of group) {
+      const cls: Classification = g.wildcard ? classifyUnknownServer(g.server, g.wildcard.commandLine) : classifyTool(g.def, g.known);
+      for (const c of cls.caps) caps.add(c);
+      for (const r of cls.reasons) if (!reasons.includes(r)) reasons.push(r);
+    }
     const poison = own.filter((d) => POISON_RULES.includes(d.rule) && SEVERITY_RANK[d.severity] >= SEVERITY_RANK.high);
     if (poison.length) {
       const ids = poison.map((d) => idOf.get(d)!).join(', ');
@@ -247,7 +262,7 @@ export function analyze(bundle: InputBundle): Report {
       rule: 'graph.trifecta',
       severity,
       title: `Lethal trifecta: ${routesAndPaths}`,
-      message: `The enabled tools combine untrusted content, private data and an exfiltration channel. Example: ${first.steps.join(' -> ')}. Disabling ${graph.fix.minimalCut.join(', ')} breaks all ${routesAndPaths}.`,
+      message: `The enabled tools combine untrusted content, private data and an exfiltration channel. Example: ${first.steps.join(' -> ')}. Disabling ${graph.fix.minimalCut.join(', ')} breaks all ${routesAndPaths}.${graph.fix.approximate ? ' There are too many tools and paths to prove this is the smallest such set.' : ''}`,
       span,
       evidence: first.narrative.join(' '),
     });
@@ -293,4 +308,27 @@ function assignIds(drafts: FindingDraft[]): Map<FindingDraft, string> {
     out.set(d, id);
   }
   return out;
+}
+
+/** Agent instruction files, MCP configs and tool lists: inputs the agent acts on directly. */
+function isAgentFacing(name: string): boolean {
+  return isAgentInstructionFile(name) || looksLikeMcpConfig(name, '') || /(?:^|[\/._-])tools\.jsonc?$/i.test(name);
+}
+
+/**
+ * A finding for an input that was not scanned, so that --fail-on catches it. Unread agent-facing
+ * files are high: their unchecked text reaches the agent as instructions or configuration.
+ */
+function unreadDraft(u: UnreadInput): FindingDraft {
+  const span: Span = { file: u.name, start: 0, end: 0 };
+  const agentFacing = isAgentFacing(u.name);
+  const severity: Severity = u.kind !== 'limit' && agentFacing ? 'high' : 'low';
+  const why = agentFacing ? ' The agent reads this file as instructions or configuration.' : '';
+  if (u.kind === 'partial') {
+    return { rule: 'input.partial-scan', severity, title: 'File only partly scanned', message: `Only the start of ${u.name} was scanned: ${u.reason}. The rest reaches the agent unchecked.${why}`, span, evidence: u.reason };
+  }
+  if (u.kind === 'limit') {
+    return { rule: 'input.file-limit', severity, title: 'Files left out by the file limit', message: `${u.reason}. Scan fewer folders at a time to cover them.`, span, evidence: u.reason };
+  }
+  return { rule: 'input.unscanned', severity, title: 'File could not be scanned', message: `${u.name} was not scanned: ${u.reason}.${why}`, span, evidence: u.reason };
 }

@@ -1,6 +1,6 @@
 // Turn raw {path, content} pairs into an InputBundle by guessing each file's kind.
 
-import type { InputBundle, InputFile } from './types.ts';
+import type { InputBundle, InputFile, UnreadInput } from './types.ts';
 import { looksLikeMcpConfig, parseMcpConfig } from './mcpconfig.ts';
 import { looksLikeToolsList, parseToolsFile, serverFromFileName } from './tools.ts';
 import type { PinnableTool } from './pin.ts';
@@ -36,14 +36,14 @@ export function guessToolsServer(path: string, content: string): string {
   return serverFromFileName(path);
 }
 
-export function loadBundleFromFiles(files: RawFile[], opts: { disabled?: string[] } = {}): InputBundle {
+export function loadBundleFromFiles(files: RawFile[], opts: { disabled?: string[]; unread?: UnreadInput[] } = {}): InputBundle {
   const out: InputFile[] = files.map((f) => {
     const kind = guessKind(f.path, f.content);
     const file: InputFile = { name: f.path, kind, content: f.content };
     if (kind === 'tools') file.server = guessToolsServer(f.path, f.content);
     return file;
   });
-  return { files: out, ...(opts.disabled?.length ? { disabled: opts.disabled } : {}) };
+  return { files: out, ...(opts.disabled?.length ? { disabled: opts.disabled } : {}), ...(opts.unread?.length ? { unread: opts.unread } : {}) };
 }
 
 /**

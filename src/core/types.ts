@@ -14,6 +14,17 @@ export interface InputBundle {
   files: InputFile[];
   /** ToolNode.id values or 'server:<name>' entries to treat as switched off. */
   disabled?: string[];
+  /** Inputs that could not be read, or were read only in part; each becomes an input.* finding. */
+  unread?: UnreadInput[];
+}
+
+export interface UnreadInput {
+  /** File path as shown to the user. */
+  name: string;
+  /** Why it was not (fully) scanned. */
+  reason: string;
+  /** 'partial': only the start of the file was scanned; 'unscanned': none of it; 'limit': left out by the file-count limit. */
+  kind: 'partial' | 'unscanned' | 'limit';
 }
 
 /** Character range in a file, in UTF-16 code units (String.prototype indexes), end exclusive. */
@@ -82,8 +93,12 @@ export interface Report {
   edges: FlowEdge[];
   paths: AttackPath[];
   reveal: RevealEntry[];
-  /** Smallest set of tools whose removal breaks every attack path. */
-  fix: { minimalCut: string[]; pathsBroken: number };
+  /**
+   * A set of tools whose removal breaks every attack path, and the exact number of paths.
+   * approximate: the set breaks every path but is not proven to be the smallest one
+   * (too many tools or paths for the exact search).
+   */
+  fix: { minimalCut: string[]; pathsBroken: number; approximate?: boolean };
   summary: { counts: Record<Severity, number>; trifecta: boolean };
 }
 

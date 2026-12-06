@@ -57,10 +57,10 @@ flowchart LR
 ```
 
 - **One core, three front ends.** `src/core` is pure TypeScript with no DOM, file system or network access. The web app, the CLI and the GitHub Action all call the same `analyze(bundle)` function, and the same input always produces the same report.
-- **Hidden text.** Code points are classified (tag characters are decoded back to ASCII, variation-selector payloads back to bytes) with an allow-list for legitimate uses such as emoji ZWJ sequences, VS16 and ZWNJ in Indic and Persian scripts.
+- **Hidden text.** Code points are classified (tag characters are decoded back to ASCII, variation-selector payloads back to bytes) with an allow-list for legitimate uses such as emoji ZWJ sequences, VS16 and ZWNJ in Indic and Persian scripts. Control characters are reported too; a terminal escape sequence that conceals text or rewrites earlier output is high severity.
 - **Tool descriptions.** Text is normalized (invisible characters removed, NFKC) before a weighted, explainable heuristic looks for model-directed instructions, sensitive paths, data-in-parameter requests, concealment from the user and references to other tools.
 - **Capabilities.** A knowledge base of well-known MCP servers maps tools to roles; unknown tools fall back to name, description and schema heuristics. A tool whose own description is poisoned is treated as attacker-controlled.
-- **Routes and fix.** Routes are ordered untrusted → private → exfil chains across servers, grouped for readability. The minimal fix is an exact hitting-set search over the routes (greedy fallback for very large inputs).
+- **Routes and fix.** Routes are ordered untrusted → private → exfil chains across servers, grouped for readability. The minimal fix is an exact hitting-set search over the routes. For very large inputs it falls back to a greedy set, re-checks that no path remains with that set disabled (extending it if one does), and labels it a suggested fix rather than a minimal one. Path totals are always exact.
 - **Rug pulls.** `agent-xray pin` stores a SHA-256 of every tool definition in `agent-xray.lock.json`; later scans report changed descriptions.
 
 ## Use it
@@ -79,12 +79,14 @@ node dist/cli.js reveal samples/rules-file-backdoor/.cursorrules  # print what t
 node dist/cli.js pin path/to/tools --lock agent-xray.lock.json    # lock tool descriptions
 ```
 
+Exit codes: 0 for a completed scan, 1 when a finding is at or above `--fail-on` (or `pin --check` finds changes), 2 for usage errors, a named path that does not exist, or a file or folder that could not be read. The scan never follows a symbolic link out of the folder it was given and visits each file once. Files over 1 MiB are scanned up to that size; files it cannot scan become findings (`input.partial-scan`, `input.unscanned`, high for agent instruction files and MCP configs, low otherwise), so `--fail-on` catches them. UTF-16 files are decoded. All text printed to the terminal has control characters shown as `<U+XXXX>`.
+
 **GitHub Action:**
 
 ```yaml
 - uses: FMsongX2/agent-xray@main
   with:
-    paths: .
+    paths: .  # several paths: separate with spaces or newlines (a YAML | block)
     fail-on: high
     sarif-file: agent-xray.sarif
 ```

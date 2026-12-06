@@ -36,7 +36,7 @@ const CHANNEL_HINTS: { file: RegExp; tool: RegExp }[] = [
 export interface GraphResult {
   edges: FlowEdge[];
   paths: AttackPath[];
-  fix: { minimalCut: string[]; pathsBroken: number };
+  fix: { minimalCut: string[]; pathsBroken: number; approximate?: boolean };
 }
 
 export const MAX_REPORTED_PATHS = 20;
@@ -55,24 +55,62 @@ function reasonFor(tool: ToolNode, cap: string): string {
   return r ? r.slice(cap.length + 1).replace(/\s*\((?:heuristic|[^)]*knowledge base)\)$/, '').trim() : cap;
 }
 
+type Triple = [ToolNode, ToolNode, ToolNode];
+
+/** Every source -> reader -> sink triple, up to `limit` of them. */
+function enumerateTriples(sources: ToolNode[], readers: ToolNode[], sinks: ToolNode[], limit: number): Triple[] {
+  const triples: Triple[] = [];
+  for (const s of sources) {
+    for (const r of readers) {
+      if (r.id === s.id) continue;
+      for (const k of sinks) {
+        if (k.id === r.id) continue;
+        triples.push([s, r, k]);
+        if (triples.length >= limit) return triples;
+      }
+    }
+  }
+  return triples;
+}
+
+/** Exact number of triples, counted without enumerating them. */
+function countTriples(sources: ToolNode[], readers: ToolNode[], sinks: ToolNode[]): number {
+  const sourceIds = new Set(sources.map((t) => t.id));
+  const sinkIds = new Set(sinks.map((t) => t.id));
+  let n = 0;
+  for (const r of readers) n += (sources.length - (sourceIds.has(r.id) ? 1 : 0)) * (sinks.length - (sinkIds.has(r.id) ? 1 : 0));
+  return n;
+}
+
+/**
+ * A set of tools whose removal leaves no path at all. The hitting set is computed over
+ * the enumerated triples; when enumeration was capped, or after the cut, paths are
+ * enumerated again with the cut tools removed and the cut is extended until none remain.
+ */
+function breakAllPaths(sources: ToolNode[], readers: ToolNode[], sinks: ToolNode[], first: Triple[], truncated: boolean): { cut: string[]; exact: boolean } {
+  if (!first.length) return { cut: [], exact: true };
+  const initial = hittingSet(first.map((t) => t.map((x) => x.id)));
+  const cut = new Set(initial.ids);
+  let exact = initial.exact && !truncated;
+  for (;;) {
+    const keep = (t: ToolNode) => !cut.has(t.id);
+    const rest = enumerateTriples(sources.filter(keep), readers.filter(keep), sinks.filter(keep), MAX_ENUMERATED_PATHS);
+    if (!rest.length) break;
+    exact = false;
+    for (const id of hittingSet(rest.map((t) => t.map((x) => x.id))).ids) cut.add(id);
+  }
+  return { cut: [...cut].sort(), exact };
+}
+
 export function buildGraph(input: GraphInput): GraphResult {
   const enabled = input.tools.filter((t) => !isToolDisabled(t.id, t.server, input.disabled));
   const sources = enabled.filter((t) => t.capabilities.includes('untrusted_content'));
   const readers = enabled.filter((t) => t.capabilities.includes('private_data'));
   const sinks = enabled.filter((t) => t.capabilities.includes('exfiltration'));
 
-  // Enumerate all triples (bounded) for the exact cut; rank for reporting.
-  const triples: [ToolNode, ToolNode, ToolNode][] = [];
-  outer: for (const s of sources) {
-    for (const r of readers) {
-      if (r.id === s.id) continue;
-      for (const k of sinks) {
-        if (k.id === r.id) continue;
-        triples.push([s, r, k]);
-        if (triples.length >= MAX_ENUMERATED_PATHS) break outer;
-      }
-    }
-  }
+  // Enumerate triples (bounded) for the cut and for ranking; the total is counted exactly.
+  const triples = enumerateTriples(sources, readers, sinks, MAX_ENUMERATED_PATHS);
+  const pathCount = triples.length < MAX_ENUMERATED_PATHS ? triples.length : countTriples(sources, readers, sinks);
 
   const sev = (id: string) => SEVERITY_RANK[input.toolSeverity.get(id) ?? 'info'];
   const evidenceRank = input.contentEvidence.reduce((m, e) => Math.max(m, SEVERITY_RANK[e.severity]), 0);
@@ -148,8 +186,8 @@ export function buildGraph(input: GraphInput): GraphResult {
   }
   const edges = [...edgeMap.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
 
-  const minimalCut = triples.length ? minimalHittingSet(triples.map((t) => t.map((x) => x.id))) : [];
-  return { edges, paths, fix: { minimalCut, pathsBroken: triples.length } };
+  const { cut, exact } = breakAllPaths(sources, readers, sinks, triples, pathCount > triples.length);
+  return { edges, paths, fix: { minimalCut: cut, pathsBroken: pathCount, ...(exact ? {} : { approximate: true }) } };
 }
 
 /**
@@ -157,10 +195,15 @@ export function buildGraph(input: GraphInput): GraphResult {
  * increasing size over tools that appear in paths; greedy beyond a size limit.
  */
 export function minimalHittingSet(sets: string[][]): string[] {
-  const universe = [...new Set(sets.flat())].sort();
+  return hittingSet(sets).ids;
+}
+
+/** Hitting set plus whether it is proven smallest (false when the greedy answer was used). */
+function hittingSet(sets: string[][]): { ids: string[]; exact: boolean } {
+  const hits = new Map<string, number>();
+  for (const s of sets) for (const u of new Set(s)) hits.set(u, (hits.get(u) ?? 0) + 1);
   // Order candidates by how many sets they hit, so early combinations are likely answers.
-  const hits = new Map(universe.map((u) => [u, sets.filter((s) => s.includes(u)).length]));
-  universe.sort((a, b) => hits.get(b)! - hits.get(a)! || a.localeCompare(b));
+  const universe = [...hits.keys()].sort((a, b) => hits.get(b)! - hits.get(a)! || a.localeCompare(b));
   const index = new Map(universe.map((u, i) => [u, i]));
   const unique = new Map<string, number[]>();
   for (const s of sets) {
@@ -174,27 +217,24 @@ export function minimalHittingSet(sets: string[][]): string[] {
     return masks.every((m) => m.some((i) => chosen.has(i)));
   };
 
-  const greedy = (): string[] => {
-    const remaining = [...masks];
-    const chosen: number[] = [];
-    while (remaining.length) {
-      const count = new Map<number, number>();
-      for (const m of remaining) for (const i of new Set(m)) count.set(i, (count.get(i) ?? 0) + 1);
-      const best = [...count.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0];
-      chosen.push(best);
-      for (let k = remaining.length - 1; k >= 0; k--) if (remaining[k]!.includes(best)) remaining.splice(k, 1);
-    }
-    return chosen.map((i) => universe[i]!).sort();
-  };
+  let remaining = masks;
+  const chosen: number[] = [];
+  while (remaining.length) {
+    const count = new Map<number, number>();
+    for (const m of remaining) for (const i of m) count.set(i, (count.get(i) ?? 0) + 1);
+    const best = [...count.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0];
+    chosen.push(best);
+    remaining = remaining.filter((m) => !m.includes(best));
+  }
+  const upper = chosen.map((i) => universe[i]!).sort();
 
-  const upper = greedy();
-  if (universe.length > EXACT_CUT_LIMIT) return upper;
+  if (universe.length > EXACT_CUT_LIMIT) return { ids: upper, exact: false };
   for (let size = 1; size < upper.length; size++) {
     const found = searchCombination(universe.length, size, coversAll, () => budget <= 0);
-    if (found === 'budget') return upper;
-    if (found) return found.map((i) => universe[i]!).sort();
+    if (found === 'budget') return { ids: upper, exact: false };
+    if (found) return { ids: found.map((i) => universe[i]!).sort(), exact: true };
   }
-  return upper;
+  return { ids: upper, exact: true };
 }
 
 function searchCombination(n: number, k: number, ok: (s: Set<number>) => boolean, exhausted: () => boolean): number[] | null | 'budget' {

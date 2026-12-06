@@ -1,6 +1,8 @@
 // SARIF 2.1.0 export for code-scanning integrations (GitHub, Azure DevOps, IDEs).
 
 import type { Finding, Report, Severity } from './types.ts';
+import { sha256Hex } from './pin.ts';
+import { stripFindingRefs } from './paths.ts';
 
 export interface SarifOptions {
   toolVersion?: string;
@@ -26,26 +28,37 @@ const SECURITY_SEVERITY: Record<Severity, string> = {
   info: '1.0',
 };
 
-function lineCol(text: string, offset: number): { line: number; column: number } {
-  let line = 1;
-  let lineStart = 0;
-  const end = Math.min(offset, text.length);
-  for (let i = 0; i < end; i++) {
-    if (text.charCodeAt(i) === 10) {
-      line++;
-      lineStart = i + 1;
-    }
-  }
-  return { line, column: end - lineStart + 1 };
+/** Line-start offsets of a text, for binary-search line/column lookups. */
+function lineStarts(text: string): number[] {
+  const starts = [0];
+  for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) starts.push(i + 1);
+  return starts;
 }
 
-function region(f: Finding, sources: Record<string, string> | undefined) {
+function lineCol(starts: number[], textLength: number, offset: number): { line: number; column: number } {
+  const end = Math.min(offset, textLength);
+  let lo = 0;
+  let hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (starts[mid]! <= end) lo = mid;
+    else hi = mid - 1;
+  }
+  return { line: lo + 1, column: end - starts[lo]! + 1 };
+}
+
+function region(f: Finding, sources: Record<string, string> | undefined, index: Map<string, number[]>) {
   const span = f.span!;
   const r: Record<string, number> = { charOffset: span.start, charLength: Math.max(0, span.end - span.start) };
   const text = sources?.[span.file];
   if (text !== undefined) {
-    const s = lineCol(text, span.start);
-    const e = lineCol(text, Math.max(span.start, span.end));
+    let starts = index.get(span.file);
+    if (!starts) {
+      starts = lineStarts(text);
+      index.set(span.file, starts);
+    }
+    const s = lineCol(starts, text.length, span.start);
+    const e = lineCol(starts, text.length, Math.max(span.start, span.end));
     r.startLine = s.line;
     r.startColumn = s.column;
     r.endLine = e.line;
@@ -54,6 +67,11 @@ function region(f: Finding, sources: Record<string, string> | undefined) {
     r.startLine = 1;
   }
   return r;
+}
+
+/** A relative file path as a URI reference: each segment percent-encoded (spaces, '#', '?', '%'). */
+function fileUri(path: string): string {
+  return path.replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/');
 }
 
 export function toSarif(report: Report, opts: SarifOptions = {}) {
@@ -72,8 +90,17 @@ export function toSarif(report: Report, opts: SarifOptions = {}) {
   });
   const ruleIndex = new Map(ruleIds.map((id, i) => [id, i]));
 
+  // Fingerprints must survive edits elsewhere in the file, so they use the rule, file, tool and a hash of
+  // the evidence (finding references stripped, since those carry offsets), never the character offset.
+  // Identical findings in one file are told apart by their order.
+  const seen = new Map<string, number>();
+  const lineIndex = new Map<string, number[]>();
   const results = report.findings.map((f) => {
     const message = [f.message, f.decoded ? `Decoded: ${f.decoded}` : '', f.evidence ? `Evidence: ${f.evidence}` : ''].filter(Boolean).join('\n');
+    const basis = [f.rule, f.span?.file ?? '', f.server ?? '', f.tool ?? '', stripFindingRefs(f.decoded ?? f.evidence ?? f.message)].join('\u0000');
+    const hash = sha256Hex(basis).slice(0, 32);
+    const n = (seen.get(hash) ?? 0) + 1;
+    seen.set(hash, n);
     return {
       ruleId: f.rule,
       ruleIndex: ruleIndex.get(f.rule)!,
@@ -84,16 +111,17 @@ export function toSarif(report: Report, opts: SarifOptions = {}) {
             locations: [
               {
                 physicalLocation: {
-                  artifactLocation: { uri: f.span.file.replace(/\\/g, '/') },
-                  region: region(f, opts.sources),
+                  artifactLocation: { uri: fileUri(f.span.file) },
+                  region: region(f, opts.sources, lineIndex),
                 },
               },
             ],
           }
         : {}),
-      partialFingerprints: { agentXrayFindingId: f.id },
+      partialFingerprints: { 'agentXrayFinding/v1': `${hash}:${n}` },
       properties: {
         severity: f.severity,
+        findingId: f.id,
         'security-severity': SECURITY_SEVERITY[f.severity],
         ...(f.server ? { server: f.server } : {}),
         ...(f.tool ? { tool: f.tool } : {}),
@@ -120,6 +148,7 @@ export function toSarif(report: Report, opts: SarifOptions = {}) {
           attackPaths: report.paths.map((p) => ({ id: p.id, steps: p.steps, severity: p.severity })),
           minimalCut: report.fix.minimalCut,
           pathsBroken: report.fix.pathsBroken,
+          ...(report.fix.approximate ? { minimalCutApproximate: true } : {}),
         },
       },
     ],

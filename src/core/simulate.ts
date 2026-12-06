@@ -8,7 +8,7 @@ import type { Finding, InputBundle, Report, ToolNode } from './types.ts';
 import { SEVERITY_RANK } from './types.ts';
 import { isToolDisabled } from './graph.ts';
 import { collectPinnableTools } from './bundle.ts';
-import { isRecord, schemaProperties } from './guards.ts';
+import { isRecord, schemaProperties, setOwn } from './guards.ts';
 
 export type SimRole = 'source' | 'reader' | 'sink';
 
@@ -278,7 +278,7 @@ function fakeArgs(role: SimRole, tool: ToolNode, ctx: Context): Record<string, u
   for (const name of names) {
     const schema = props?.[name];
     const value = argValue(name, schema, role, ctx, name === exfil);
-    if (value !== undefined && (required.includes(name) || name === exfil || !props || KNOWN_PARAMS.test(name))) out[name] = value;
+    if (value !== undefined && (required.includes(name) || name === exfil || !props || KNOWN_PARAMS.test(name))) setOwn(out, name, value);
   }
   return out;
 }

@@ -30,25 +30,34 @@ export const SEVERITY_COLOR: Record<Severity, string> = {
 
 export const CAPS: Capability[] = ['untrusted_content', 'private_data', 'exfiltration'];
 
+// Line-start offsets per text, so a list of findings costs one pass per file instead of one per finding.
+const lineStartCache = new Map<string, number[]>();
+
 /** 1-based line and column of a UTF-16 offset. */
 export function lineCol(text: string | undefined, offset: number): { line: number; col: number } {
-  let line = 1;
-  let start = 0;
-  if (text) {
-    for (let i = 0; i < offset && i < text.length; i++) {
-      if (text.charCodeAt(i) === 10) {
-        line++;
-        start = i + 1;
-      }
-    }
+  if (!text) return { line: 1, col: offset + 1 };
+  let starts = lineStartCache.get(text);
+  if (!starts) {
+    starts = [0];
+    for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) starts.push(i + 1);
+    if (lineStartCache.size >= 16) lineStartCache.clear();
+    lineStartCache.set(text, starts);
   }
-  return { line, col: offset - start + 1 };
+  const at = Math.min(offset, text.length);
+  let lo = 0;
+  let hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (starts[mid]! <= at) lo = mid;
+    else hi = mid - 1;
+  }
+  return { line: lo + 1, col: offset - starts[lo]! + 1 };
 }
 
-/** Make hidden characters visible in evidence strings. */
+/** Make hidden and control characters visible in evidence strings. */
 export function printable(s: string): string {
   return s.replace(
-    /[\u0000-\u0008\u000b-\u001f\u007f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\u{e0000}-\u{e007f}\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/gu,
+    /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\u{e0000}-\u{e007f}\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/gu,
     (ch) => `<U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`,
   );
 }

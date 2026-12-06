@@ -8,7 +8,7 @@
 import { parseTree, findNodeAtLocation, printParseErrorCode, type Node as JsonNode, type ParseError } from 'jsonc-parser';
 import { parse as parseToml, TomlError } from 'smol-toml';
 import type { FindingDraft, InputFile, Severity, Span } from './types.ts';
-import { isRecord, jsonNodeValue } from './guards.ts';
+import { isRecord, jsonNodeValue, setOwn } from './guards.ts';
 import { KNOWN_PACKAGES, findKnownServer, type KnownServer } from './knowledge.ts';
 import { findSecrets, maskSecret } from './secrets.ts';
 
@@ -42,8 +42,13 @@ export function looksLikeMcpConfig(name: string, content: string): boolean {
   const base = name.replace(/\\/g, '/').toLowerCase();
   if (/(^|\/)(\.?mcp\.json|claude_desktop_config\.json|mcp_config\.json|mcp_settings\.json|cline_mcp_settings\.json)$/.test(base)) return true;
   if (/(^|\/)\.(cursor|vscode|kiro|roo|gemini|windsurf|codeium\/windsurf)\/(mcp|settings|mcp_config)\.json$/.test(base)) return true;
-  if (/\.toml$/.test(base)) return /^\s*\[\s*mcp_servers\s*\.|^\s*mcp_servers\s*[.=]/m.test(content);
-  if (/\.jsonc?$/.test(base)) return /"(mcpServers|mcp_servers|context_servers)"\s*:/.test(content) || /"servers"\s*:\s*\{[\s\S]*"(command|url)"\s*:/.test(content);
+  if (/\.toml$/.test(base)) return /^[ \t]*\[[ \t]*mcp_servers[ \t]*\.|^[ \t]*mcp_servers[ \t]*[.=]/m.test(content);
+  if (/\.jsonc?$/.test(base)) {
+    if (/"(mcpServers|mcp_servers|context_servers)"\s*:/.test(content)) return true;
+    // Same as /"servers"\s*:\s*\{[\s\S]*"(command|url)"\s*:/, which backtracks to the end once per "servers" key.
+    const servers = /"servers"\s*:\s*\{/.exec(content);
+    return servers !== null && /"(command|url)"\s*:/.test(content.slice(servers.index + servers[0].length));
+  }
   return false;
 }
 
@@ -60,7 +65,7 @@ function offsetOfLineCol(text: string, line: number, column: number): number {
 function asStringRecord(v: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   if (!isRecord(v)) return out;
-  for (const [k, val] of Object.entries(v)) if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') out[k] = String(val);
+  for (const [k, val] of Object.entries(v)) if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') setOwn(out, k, String(val));
   return out;
 }
 

@@ -12,13 +12,22 @@ export function schemaProperties(schema: unknown): Record<string, unknown> | und
   return schema.properties;
 }
 
+/**
+ * Set an own enumerable property. Plain assignment treats the key "__proto__"
+ * as the prototype setter, so a key with that name would silently vanish from
+ * Object.entries and from every scan that iterates the parsed input.
+ */
+export function setOwn<T>(o: Record<string, T>, key: string, value: T): void {
+  Object.defineProperty(o, key, { value, enumerable: true, writable: true, configurable: true });
+}
+
 /** Plain value of a jsonc-parser syntax tree node. */
 export function jsonNodeValue(node: JsonNode): unknown {
   if (node.type === 'object') {
     const o: Record<string, unknown> = {};
     for (const prop of node.children ?? []) {
       const [k, v] = prop.children ?? [];
-      if (k && v) o[String(k.value)] = jsonNodeValue(v);
+      if (k && v) setOwn(o, String(k.value), jsonNodeValue(v));
     }
     return o;
   }

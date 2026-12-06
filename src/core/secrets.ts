@@ -21,7 +21,7 @@ const VENDOR_PATTERNS: { label: string; re: RegExp }[] = [
   { label: 'npm token', re: /\bnpm_[A-Za-z0-9]{36}\b/g },
   { label: 'Hugging Face token', re: /\bhf_[A-Za-z0-9]{30,}\b/g },
   { label: 'private key block', re: /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/g },
-  { label: 'credentials in URL', re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:[^\s@/]{3,}@[^\s/]+/gi },
+  { label: 'credentials in URL', re: /\b[a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/@]{1,256}:[^\s@/]{3,256}@[^\s/]+/gi },
 ];
 
 const SECRET_KEY_NAME = /(?:token|secret|passw(?:or)?d|pwd|api[_-]?key|apikey|access[_-]?key|private[_-]?key|auth|credential|bearer|session|cookie|signing)/i;

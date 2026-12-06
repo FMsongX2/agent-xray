@@ -34,17 +34,28 @@ export function colorEnabled(env: NodeJS.ProcessEnv, isTTY: boolean | undefined)
   return !!isTTY;
 }
 
-function lineCol(text: string | undefined, offset: number): string {
-  if (text === undefined) return `@${offset}`;
-  let line = 1;
-  let start = 0;
-  for (let i = 0; i < offset && i < text.length; i++) {
-    if (text.charCodeAt(i) === 10) {
-      line++;
-      start = i + 1;
+/** Converts UTF-16 offsets to 1-based line:column with one line-start index per text. */
+class LineIndex {
+  private readonly cache = new Map<string, number[]>();
+
+  lineCol(text: string | undefined, offset: number): string {
+    if (text === undefined) return `@${offset}`;
+    let starts = this.cache.get(text);
+    if (!starts) {
+      starts = [0];
+      for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) starts.push(i + 1);
+      this.cache.set(text, starts);
     }
+    const at = Math.min(Math.max(offset, 0), text.length);
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid]! <= at) lo = mid;
+      else hi = mid - 1;
+    }
+    return `${lo + 1}:${offset - starts[lo]! + 1}`;
   }
-  return `${line}:${offset - start + 1}`;
 }
 
 function badge(sev: Severity, c: Colors): string {
@@ -63,9 +74,25 @@ function badge(sev: Severity, c: Colors): string {
   }
 }
 
-/** Make hidden characters visible in evidence strings shown on a terminal. */
-function printable(s: string): string {
-  return s.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\u{e0000}-\u{e007f}\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/gu, (ch) => `<U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`);
+// Invisible format characters, plus C1 controls and DEL. With the C0 controls below, these are
+// made visible in every string taken from scanned files: that text is attacker-controlled, and a
+// raw ESC or carriage return can erase or rewrite earlier lines of the report on a terminal.
+const HIDDEN = '\\u007f-\\u009f\\u00ad\\u061c\\u180e\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u2069\\ufeff\\u{e0000}-\\u{e007f}\\ufe00-\\ufe0f\\u{e0100}-\\u{e01ef}';
+const UNSAFE_LINE = new RegExp(`[\\u0000-\\u0008\\u000a-\\u001f${HIDDEN}]`, 'gu');
+const UNSAFE_LINES = new RegExp(`[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f${HIDDEN}]|\\r(?!\\n)`, 'gu');
+
+function codepointTag(ch: string): string {
+  return `<U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`;
+}
+
+/** Make control and hidden characters visible, for one line of terminal output. */
+export function printable(s: string): string {
+  return s.replace(UNSAFE_LINE, codepointTag);
+}
+
+/** Like printable(), but keeps line breaks (\n and \r\n), for multi-line output such as reveal. */
+export function printableLines(s: string): string {
+  return s.replace(UNSAFE_LINES, codepointTag);
 }
 
 function capLetters(t: ToolNode): string {
@@ -77,28 +104,33 @@ export interface FormatOptions {
   sources: Record<string, string>;
   version: string;
   fileCount: number;
-  skipped: { path: string; reason: string }[];
+  /** Paths left out of the scan that are not findings (for example links outside the folder). */
+  notes: { path: string; reason: string }[];
   /** Attack routes to list (default 8). */
   maxRoutes?: number;
 }
 
+// Every string that comes from scanned files (titles and messages quote tool and file names) goes
+// through printable() before it reaches the terminal.
 export function formatReport(report: Report, opts: FormatOptions): string {
   const c = opts.colors;
+  const p = printable;
+  const lines = new LineIndex();
   const out: string[] = [];
   out.push(`${c.bold('AgentXray')} ${c.dim(opts.version)}  scanned ${opts.fileCount} file${opts.fileCount === 1 ? '' : 's'}`);
-  for (const s of opts.skipped) out.push(c.dim(`  skipped ${s.path}: ${s.reason}`));
+  for (const s of opts.notes) out.push(c.dim(`  skipped ${p(s.path)}: ${p(s.reason)}`));
   out.push('');
 
   const shown = report.findings.filter((f) => f.severity !== 'info');
   if (!shown.length) out.push(c.green('No findings above info level.'), '');
-  for (const f of shown) out.push(...formatFinding(f, opts));
+  for (const f of shown) out.push(...formatFinding(f, opts, lines));
 
   const withCaps = report.tools.filter((t) => t.capabilities.length);
   if (report.tools.length) {
     out.push(c.bold(`Tools (${report.tools.length}, ${withCaps.length} with risky capabilities)`) + c.dim('   U = untrusted content, P = private data, X = exfiltration'));
     for (const t of withCaps) {
       const flag = t.findings.length ? c.red(` ${t.findings.length} finding${t.findings.length === 1 ? '' : 's'}`) : '';
-      out.push(`  ${c.magenta(capLetters(t))}  ${t.id}${flag}`);
+      out.push(`  ${c.magenta(capLetters(t))}  ${p(t.id)}${flag}`);
     }
     out.push('');
   }
@@ -110,13 +142,18 @@ export function formatReport(report: Report, opts: FormatOptions): string {
     const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
     out.push(c.bold(c.red(`Lethal trifecta: ${plural(routes.length, 'attack route')}`)) + c.dim('   source -> private data -> way out'));
     routes.slice(0, max).forEach((r, i) => {
-      out.push(`  ${i + 1}. ${badge(r.severity, c)} ${r.source}${c.dim(' -> ')}${c.magenta(r.readersLabel)}${c.dim(' -> ')}${r.sink}`);
-      if (i === 0) for (const n of r.narrative) out.push(c.dim(`       ${n}`));
+      out.push(`  ${i + 1}. ${badge(r.severity, c)} ${p(r.source)}${c.dim(' -> ')}${c.magenta(p(r.readersLabel))}${c.dim(' -> ')}${p(r.sink)}`);
+      if (i === 0) for (const n of r.narrative) out.push(c.dim(`       ${p(n)}`));
     });
     if (routes.length > max) out.push(c.dim(`  ... and ${routes.length - max} more`));
     out.push(c.dim(`  Total: ${plural(total, 'attack path')} across these routes (one per source, private-data tool and sink).`));
     out.push('');
-    out.push(`${c.bold('Minimal fix:')} disable ${c.green(report.fix.minimalCut.join(', '))} to break all ${plural(routes.length, 'route')} (${plural(total, 'path')}).`);
+    const cut = c.green(p(report.fix.minimalCut.join(', ')));
+    if (report.fix.approximate) {
+      out.push(`${c.bold('Suggested fix:')} disable ${cut} to break all ${plural(routes.length, 'route')} (${plural(total, 'path')}). There are too many tools and paths to prove this is the smallest such set.`);
+    } else {
+      out.push(`${c.bold('Minimal fix:')} disable ${cut} to break all ${plural(routes.length, 'route')} (${plural(total, 'path')}).`);
+    }
     out.push('');
   } else if (report.tools.length) {
     out.push(c.green('No lethal-trifecta path among the enabled tools.'), '');
@@ -129,20 +166,21 @@ export function formatReport(report: Report, opts: FormatOptions): string {
   return out.join('\n') + '\n';
 }
 
-function formatFinding(f: Finding, opts: FormatOptions): string[] {
+function formatFinding(f: Finding, opts: FormatOptions, index: LineIndex): string[] {
   const c = opts.colors;
+  const p = printable;
   const lines: string[] = [];
-  const loc = f.span ? `${f.span.file}:${lineCol(opts.sources[f.span.file], f.span.start)}` : '';
-  lines.push(`${badge(f.severity, c)} ${c.bold(f.title)}`);
-  lines.push(`   ${c.cyan(loc)}  ${c.dim(f.rule)}${f.server ? c.dim(`  server=${f.server}`) : ''}${f.tool ? c.dim(` tool=${f.tool}`) : ''}`);
-  lines.push(`   ${stripFindingRefs(f.message)}`);
-  if (f.decoded) lines.push(`   ${c.bold('decoded:')} ${c.magenta(printable(f.decoded))}`);
-  else if (f.evidence) lines.push(`   ${c.bold('evidence:')} ${printable(stripFindingRefs(f.evidence))}`);
+  const loc = f.span ? `${p(f.span.file)}:${index.lineCol(opts.sources[f.span.file], f.span.start)}` : '';
+  lines.push(`${badge(f.severity, c)} ${c.bold(p(f.title))}`);
+  lines.push(`   ${c.cyan(loc)}  ${c.dim(f.rule)}${f.server ? c.dim(`  server=${p(f.server)}`) : ''}${f.tool ? c.dim(` tool=${p(f.tool)}`) : ''}`);
+  lines.push(`   ${p(stripFindingRefs(f.message))}`);
+  if (f.decoded) lines.push(`   ${c.bold('decoded:')} ${c.magenta(p(f.decoded))}`);
+  else if (f.evidence) lines.push(`   ${c.bold('evidence:')} ${p(stripFindingRefs(f.evidence))}`);
   lines.push('');
   return lines;
 }
 
-/** Agent view with hidden runs highlighted. */
+/** Agent view with control characters made visible and hidden runs highlighted. */
 export function formatReveal(agentView: string, colors: Colors): string {
-  return agentView.replace(/⟦([^⟧]*)⟧/g, (_, inner: string) => colors.inverse(colors.magenta(`⟦${inner}⟧`)));
+  return printableLines(agentView).replace(/⟦([^⟧]*)⟧/g, (_, inner: string) => colors.inverse(colors.magenta(`⟦${inner}⟧`)));
 }

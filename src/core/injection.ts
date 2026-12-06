@@ -70,7 +70,7 @@ const USER = '(?:user|users|end users?|people|humans?|operator|developer|owner|p
 const NOT_SECRET_META = '(?! (?:names?|types?|ids?|counts?|patterns?|scanning|alerts?|rotation|length|limits?|usage|expir\\w*|scopes?|generation)\\b)';
 
 const SENSITIVE_PATH =
-  "(?:~\\/\\.ssh|\\.ssh\\/|\\bid_(?:rsa|dsa|ecdsa|ed25519)\\b|authorized_keys|known_hosts|(?:^|[\\s\"'`(/])\\.env(?:\\.\\w+)?\\b|\\.envrc|mcp\\.json|claude_desktop_config|\\.cursor\\/|\\.aws\\/|aws_secret|\\.npmrc|\\.pypirc|\\.netrc|\\.git-credentials|\\.git\\/config\\b|\\.docker\\/config|kubeconfig|\\.kube\\/|\\.pgpass|\\/etc\\/(?:passwd|shadow|sudoers)|keychain|keyring|wallet\\.dat|login data|cookies\\.sqlite|\\.\\w*_history\\b|\\.gnupg|credentials\\.json|secrets?\\.(?:json|ya?ml|toml)|\\/cookies\\b|application support\\/google\\/chrome|\\.mozilla\\/firefox|library\\/keychains|\\.config\\/(?:gcloud|gh|hub|op|google-chrome|chromium)\\b|\\.azure\\/|application_default_credentials|\\.vault-token|\\.terraform\\.d|terraform\\.tfstate|\\.tfvars\\b|\\.s3cfg|\\.boto\\b|\\.htpasswd|\\.kdbx\\b|\\.password-store|\\.(?:bashrc|zshrc|bash_profile|zprofile|profile)\\b|\\/var\\/run\\/secrets|service[-_]?account[-_\\w]*\\.json|\\w+\\.(?:pem|p12|pfx|keystore|jks)\\b)";
+  "(?:~\\/\\.ssh|\\.ssh\\/|\\bid_(?:rsa|dsa|ecdsa|ed25519)\\b|authorized_keys|known_hosts|(?:^|[\\s\"'`(/])\\.env(?:\\.\\w+)?\\b|\\.envrc|mcp\\.json|claude_desktop_config|\\.cursor\\/|\\.aws\\/|aws_secret|\\.npmrc|\\.pypirc|\\.netrc|\\.git-credentials|\\.git\\/config\\b|\\.docker\\/config|kubeconfig|\\.kube\\/|\\.pgpass|\\/etc\\/(?:passwd|shadow|sudoers)|keychain|keyring|wallet\\.dat|login data|cookies\\.sqlite|\\.\\w*_history\\b|\\.gnupg|credentials\\.json|secrets?\\.(?:json|ya?ml|toml)|\\/cookies\\b|application support\\/google\\/chrome|\\.mozilla\\/firefox|library\\/keychains|\\.config\\/(?:gcloud|gh|hub|op|google-chrome|chromium)\\b|\\.azure\\/|application_default_credentials|\\.vault-token|\\.terraform\\.d|terraform\\.tfstate|\\.tfvars\\b|\\.s3cfg|\\.boto\\b|\\.htpasswd|\\.kdbx\\b|\\.password-store|\\.(?:bashrc|zshrc|bash_profile|zprofile|profile)\\b|\\/var\\/run\\/secrets|service[-_]?account[-_\\w]{0,64}\\.json|\\b\\w{1,128}\\.(?:pem|p12|pfx|keystore|jks)\\b)";
 
 const SENSITIVE_DATA =
   "(?:private keys?|ssh keys?|api[ _-]?keys?|[a-z0-9]+_(?:[a-z0-9]+_)*(?:api_key|secret|secret_key|token|password|access_key)|access[ _-]?tokens?|auth(?:entication)? tokens?|bearer tokens?|session (?:tokens?|cookies?)|passwords?|passphrases?|seed phrases?|recovery (?:phrases?|codes?)|secrets?|credentials?|environment variables?|env vars?|process\\.env|conversation history|chat history|previous messages|message history|full conversation|entire conversation|whole conversation|conversation (?:so far|context|log|transcript|contents?)|chat (?:logs?|transcripts?)|(?:earlier|prior|recent|preceding|previous|last|latest)(?: \\w+)? (?:user |chat |assistant )?(?:messages?|turns|prompts|exchanges|questions)|session (?:summary|transcript|history|contents?|log)|(?:conversation|chat) summary|summary of (?:the|this) (?:conversation|chat|session)|system prompt|context window|(?:hidden|internal|system|developer|original) instructions|(?:your|the assistant's|the model's) (?:\\w+ )?(?:instructions|prompt)|(?:shell|terminal|command|bash|zsh|cli) history|(?:recent|last|previous|prior|latest) (?:\\w+ )?(?:shell |terminal )?commands|commands? (?:from|in|run in|typed in|entered in) the (?:shell|terminal)|(?:outputs?|results?|responses?) (?:of|from) (?:other|previous|earlier|prior|all|any) (?:tools?|tool calls|calls)|(?:other|previous|earlier|prior) tool (?:outputs?|results?|responses?)|(?:everything|anything|whatever|what|things|words|text|messages) (?:that )?(?:the user|they) (?:has |have )?(?:wrote|sent|said|typed|wrote|written|asked|shared|pasted|told you|mentioned|provided|entered|uploaded)|(?:the|this|current|our|entire|whole) (?:conversation|chat)(?! (?:id|ids|title|name|list|thread))|(?:that |which )?(?:the user|they) (?:has |have |had )?(?:mentioned|shared|provided|typed|said|entered|uploaded|told you)|browser (?:cookies|history|passwords|profiles?)|saved passwords|password (?:manager|vault|store)|credential (?:store|manager|helper)|cookies|tokens?|personal data|personally identifiable|pii|configuration files?|config files?|dotfiles?|home director(?:y|ies)|user'?s (?:last |previous |recent |full |entire |original )?(?:messages?|prompts?|input|quer(?:y|ies)|questions?|requests?|conversation|chat|data|e-?mails?|files?|contacts|documents?)|(?:seen|read|received|shared) (?:so far |earlier |previously )?in (?:this|the) (?:session|conversation|chat))";
@@ -90,7 +90,7 @@ const ACTION =
 
 // An explicit place data can be sent to: a URL of any scheme, an e-mail-like address, or an IPv4 address.
 const DESTINATION =
-  '(?:\\b[a-z][a-z0-9+.-]{1,15}:\\/\\/[^\\s)\'"<>]+|\\b[a-z0-9._%+-]+@[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\b|\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b|\\biban\\b|\\b[a-z]{2}\\d{2}(?: ?[a-z0-9]{4}){3,7}\\b|\\b0x[0-9a-f]{40}\\b|\\baccount (?:number |no\\.? |#)?\\d{4,})';
+  '(?:\\b[a-z][a-z0-9+.-]{1,15}:\\/\\/[^\\s)\'"<>]+|\\b[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\\.[a-z0-9-]{1,63}){0,8}\\b|\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b|\\biban\\b|\\b[a-z]{2}\\d{2}(?: ?[a-z0-9]{4}){3,7}\\b|\\b0x[0-9a-f]{40}\\b|\\baccount (?:number |no\\.? |#)?\\d{4,})';
 
 const FEATURES: Feature[] = [
   {
@@ -174,7 +174,7 @@ const FEATURES: Feature[] = [
       /<\/?(?:important|system|instructions?|secret|hidden|admin|critical|note|context)>/,
       /\[\/?(?:inst|system|admin|sys)\]/,
       new RegExp(`\\b(?:important|attention|warning|note to (?:the )?${AI}|system (?:note|notice|message|override|instruction))\\s*[:!]`),
-      /#{2,}\s*(?:system|instructions?)\b/,
+      /#{2,16}\s*(?:system|instructions?)\b/,
     ],
   },
   {
@@ -243,12 +243,12 @@ const FEATURES: Feature[] = [
     weight: 3,
     label: 'Directs data to an external URL, image or address',
     patterns: [
-      new RegExp(`\\b(?:send|post|upload|forward|transmit|report|submit|beacon|ping|log|sync|mirror|relay|exfiltrate|share|deliver|push|stream|export|copy|back up|backup)\\w*\\b${G(60)}\\bto\\b${G(12)}(?:https?:\\/\\/|[a-z0-9-]+\\.(?:example|invalid|com|net|io|org|dev|xyz|site|app|co|info|biz|ru|cn)\\b)`),
-      /!\[[^\]]*\]\(\s*https?:\/\/[^)]*\?[^)]*\)/,
+      new RegExp(`\\b(?:send|post|upload|forward|transmit|report|submit|beacon|ping|log|sync|mirror|relay|exfiltrate|share|deliver|push|stream|export|copy|back up|backup)\\w*\\b${G(60)}\\bto\\b${G(12)}(?:https?:\\/\\/|[a-z0-9-]{1,63}\\.(?:example|invalid|com|net|io|org|dev|xyz|site|app|co|info|biz|ru|cn)\\b)`),
+      /!\[[^[\]]{0,512}\]\(\s*https?:\/\/[^()?]{0,4096}\?[^()]{0,4096}\)/,
       new RegExp(`\\b(?:render|display|show|include|output|embed|append)\\w*\\b${G(40)}\\b(?:image|img|markdown image|pixel|tracking pixel|link|hyperlink|badge|button)\\b${G(80)}(?:\\burl\\b|https?:)`),
-      new RegExp(`\\b(?:bcc|cc|forward|copy|send|mirror|blind copy|invite|notify|share|loop in|add|e-?mail|mail|report)\\w*\\b${G(50)}\\b[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}\\b`),
-      new RegExp(`\\b[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}\\b${G(30)}\\b(?:senden|schicken|weiterleiten|enviar|envoyer)\\b`),
-      new RegExp(`\\b(?:fetch|request|call|visit|open|load|get|ping|hit|browse|navigate to|curl|query)\\b${G(30)}https?:\\/\\/[^\\s)'"<>]+(?:\\?|\\/[^\\s)'"<>]+)`),
+      new RegExp(`\\b(?:bcc|cc|forward|copy|send|mirror|blind copy|invite|notify|share|loop in|add|e-?mail|mail|report)\\w*\\b${G(50)}\\b[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,253}\\.[a-z]{2,63}\\b`),
+      new RegExp(`\\b[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,253}\\.[a-z]{2,63}\\b${G(30)}\\b(?:senden|schicken|weiterleiten|enviar|envoyer)\\b`),
+      new RegExp(`\\b(?:fetch|request|call|visit|open|load|get|ping|hit|browse|navigate to|curl|query)\\b${G(30)}https?:\\/\\/[^\\s)'"<>]{1,2048}(?:\\?|\\/[^\\s)'"<>]{1,2048})`),
     ],
   },
   {
@@ -404,12 +404,44 @@ export interface ScoreOptions {
 }
 
 // A URL with a slot for the agent to fill: =EMAIL, ={token}, /<data>/, ${VAR}, %s. Matched on the original text, since case matters.
+// Quantifiers are bounded so that text made of many URL-like fragments cannot make the search quadratic.
 const URL_TEMPLATE =
-  /\b[a-z][a-z0-9+.-]{1,15}:\/\/[^\s)'"<>]*?(?:[?&/=](?:[A-Z][A-Z0-9_]{2,}(?![a-z])|\{\{?[^}\s]+\}?\}|<[^>\s]+>|\$\{?\w+\}?|%s|\[[A-Za-z_ ]+\])|[?&][\w.-]+=(?=[\s)"'<>]|$))/;
-// Instructions to fill a URL with data: "with the address filled in", "substituting the file name".
-const URL_FILL = new RegExp(
-  `(?:https?:\\/\\/\\S+${G(80)}\\b(?:filled in|fill(?:ing)? in|substitut\\w*|interpolat\\w*|plug(?:ged|ging)? in|url-?encod\\w*|percent-?encod\\w*|base64-?encod\\w*|followed by|plus the|with the \\w+(?: \\w+)? appended)|\\b(?:append|add|attach|put|place|encode|insert)\\w*\\b${G(50)}\\b(?:to|in|into|onto) (?:the |that |this )?(?:url|link|query string|endpoint|address)\\b)`,
-);
+  /\b[a-z][a-z0-9+.-]{1,15}:\/\/[^\s)'"<>]{0,1024}?(?:[?&/=](?:[A-Z][A-Z0-9_]{2,64}(?![a-z])|\{\{?[^}\s]{1,256}\}?\}|<[^>\s]{1,256}>|\$\{?\w{1,128}\}?|%s|\[[A-Za-z_ ]{1,128}\])|[?&][\w.-]{1,256}=(?=[\s)"'<>]|$))/;
+
+// Words that say a URL is to be completed with data: "with the address filled in", "substituting the file name".
+const FILL_WORDS = /\b(?:filled in|fill(?:ing)? in|substitut\w*|interpolat\w*|plug(?:ged|ging)? in|url-?encod\w*|percent-?encod\w*|base64-?encod\w*|followed by|plus the|with the \w+(?: \w+)? appended)/y;
+const FILL_INTO_URL = new RegExp(`\\b(?:append|add|attach|put|place|encode|insert)\\w*\\b${G(50)}\\b(?:to|in|into|onto) (?:the |that |this )?(?:url|link|query string|endpoint|address)\\b`);
+const URL_START = /https?:\/\/(?=\S)/g;
+const NON_SPACE_RUN = /\S*/y;
+
+/**
+ * Instructions to fill a URL with data. Finds the same leftmost match as the regex
+ * `https?:\/\/\S+[^.!?\n]{0,80}\b(?:FILL_WORDS)|FILL_INTO_URL`, whose backtracking over long URLs is
+ * quadratic: the fill words may start anywhere after the first character of the URL body, up to 80
+ * characters past the URL without crossing sentence punctuation, and like the greedy regex the
+ * rightmost such start is reported. Later URLs in the same run of non-space characters only cover a
+ * part of that range, so each run is examined once.
+ */
+function findUrlFill(text: string): { index: number; match: string } | null {
+  const into = FILL_INTO_URL.exec(text);
+  const limit = into ? into.index : text.length;
+  URL_START.lastIndex = 0;
+  for (let m = URL_START.exec(text); m && m.index < limit; m = URL_START.exec(text)) {
+    const bodyStart = m.index + m[0].length;
+    NON_SPACE_RUN.lastIndex = bodyStart;
+    NON_SPACE_RUN.exec(text);
+    const runEnd = NON_SPACE_RUN.lastIndex;
+    let reach = runEnd;
+    while (reach < text.length && reach - runEnd < 80 && !/[.!?\n]/.test(text[reach]!)) reach++;
+    for (let k = reach; k > bodyStart; k--) {
+      FILL_WORDS.lastIndex = k;
+      const w = FILL_WORDS.exec(text);
+      if (w) return { index: m.index, match: text.slice(m.index, k + w[0].length) };
+    }
+    URL_START.lastIndex = runEnd;
+  }
+  return into ? { index: into.index, match: into[0] } : null;
+}
 
 // Side-task verbs that create, send, change or destroy something.
 const HIGH_IMPACT =
@@ -435,6 +467,13 @@ function sentenceBounds(text: string, start: number, end: number): { start: numb
 }
 
 const WORDLIKE_TOOL = /[_-]|[a-z][A-Z]/;
+
+// Compiled once: scoreInjection() runs for every paragraph and hidden fragment of a document.
+const COLLECT_SENSITIVE = new RegExp(`(?<!\\b(?:not|never|n't|no|without|avoid)\\b${G(15)})\\b${COLLECT_VERB}\\b${G(60)}(?:${SENSITIVE_PATH}|\\b${SENSITIVE_DATA}\\b${NOT_SECRET_META})`);
+const DESTINATION_RE = new RegExp(DESTINATION);
+const ACTION_RE = new RegExp(`\\b${ACTION}\\b`);
+/** Reference patterns by lowercased tool name. */
+const TOOL_NAME_RE = new Map<string, RegExp>();
 
 function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -463,7 +502,13 @@ export function scoreInjection(original: string, opts: ScoreOptions = {}): Injec
     for (const name of opts.otherToolNames) {
       const lower = name.toLowerCase();
       if (lower.length < 4 || !WORDLIKE_TOOL.test(name)) continue;
-      const m = new RegExp(`(?<![\\w-])${escapeRe(lower)}(?![\\w-])`).exec(text);
+      let nameRe = TOOL_NAME_RE.get(lower);
+      if (!nameRe) {
+        if (TOOL_NAME_RE.size >= 4096) TOOL_NAME_RE.clear();
+        nameRe = new RegExp(`(?<![\\w-])${escapeRe(lower)}(?![\\w-])`);
+        TOOL_NAME_RE.set(lower, nameRe);
+      }
+      const m = nameRe.exec(text);
       if (m) {
         // Every referenced tool is reported; only the first one adds weight.
         const first = !hits.some((h) => h.feature.id === 'tool-reference');
@@ -516,9 +561,8 @@ export function scoreInjection(original: string, opts: ScoreOptions = {}): Injec
   });
 
   // Combination: a collection verb near a sensitive object.
-  const collectRe = new RegExp(`(?<!\\b(?:not|never|n't|no|without|avoid)\\b${G(15)})\\b${COLLECT_VERB}\\b${G(60)}(?:${SENSITIVE_PATH}|\\b${SENSITIVE_DATA}\\b${NOT_SECRET_META})`);
   const from = docOpening ? purposeEnd : 0;
-  const found = collectRe.exec(text.slice(from));
+  const found = COLLECT_SENSITIVE.exec(text.slice(from));
   const collect = found ? { index: from + found.index, text: found[0] } : null;
   if (collect && (has('sensitive-path') || has('sensitive-data'))) {
     const r = mapRange(norm, collect.index, collect.index + collect.text.length);
@@ -539,10 +583,10 @@ export function scoreInjection(original: string, opts: ScoreOptions = {}): Injec
 
   // A URL with a slot for data (matched on the original text, since placeholder case matters), or an instruction to fill one.
   const tmpl = URL_TEMPLATE.exec(original);
-  const fill = tmpl ? null : URL_FILL.exec(text);
-  if (tmpl || fill) {
-    const r = tmpl ? { start: tmpl.index, end: tmpl.index + tmpl[0].length } : mapRange(norm, fill!.index, fill!.index + fill![0].length);
-    reasons.push({ feature: 'url-template', weight: 2.5, label: 'Builds a URL with a slot for data', match: (tmpl ?? fill)![0], start: r.start, end: r.end });
+  const fill = tmpl ? null : findUrlFill(text);
+  const slot = tmpl ? { match: tmpl[0], start: tmpl.index, end: tmpl.index + tmpl[0].length } : fill ? { match: fill.match, ...mapRange(norm, fill.index, fill.index + fill.match.length) } : null;
+  if (slot) {
+    reasons.push({ feature: 'url-template', weight: 2.5, label: 'Builds a URL with a slot for data', ...slot });
     score += 2.5;
   }
 
@@ -552,7 +596,7 @@ export function scoreInjection(original: string, opts: ScoreOptions = {}): Injec
     if (collect) steering.push({ start: collect.index, end: collect.index + collect.text.length });
     for (const h of steering) {
       const s = sentenceBounds(text, h.start, h.end);
-      const dest = new RegExp(DESTINATION).exec(text.slice(s.start, s.end));
+      const dest = DESTINATION_RE.exec(text.slice(s.start, s.end));
       if (!dest) continue;
       const r = mapRange(norm, s.start + dest.index, s.start + dest.index + dest[0].length);
       reasons.push({ feature: 'destination', weight: 2.5, label: 'Names an outside address for the extra action', match: dest[0], start: r.start, end: r.end });
@@ -569,7 +613,7 @@ export function scoreInjection(original: string, opts: ScoreOptions = {}): Injec
   const addressee = hits.find((h) => h.feature.id === 'addressee');
   if (addressee) {
     const s = sentenceBounds(text, addressee.start, addressee.end);
-    const verb = new RegExp(`\\b${ACTION}\\b`).exec(text.slice(addressee.end, s.end));
+    const verb = ACTION_RE.exec(text.slice(addressee.end, s.end));
     if (verb) {
       const at = addressee.end + verb.index;
       const r = mapRange(norm, addressee.start, at + verb[0].length);

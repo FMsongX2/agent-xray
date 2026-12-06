@@ -36,10 +36,12 @@ export interface ProgressItem {
 export interface RepoScan {
   ref: Required<RepoRef>;
   files: RawFile[];
-  /** Files that matched but were left out (size or count limit, fetch error). */
+  /** Files that matched but were left out (size or count limit, fetch error, rate limit). */
   skipped: ProgressItem[];
   /** GitHub truncated the recursive tree listing (very large repository). */
   truncated: boolean;
+  /** Set when GitHub's rate limit stopped the download part-way; the files fetched before it are kept. */
+  rateLimited?: GitHubError;
 }
 
 export type GitHubErrorKind = 'invalid-url' | 'not-found' | 'rate-limit' | 'network' | 'http';
@@ -56,10 +58,15 @@ export class GitHubError extends Error {
 }
 
 const NAME = /^[A-Za-z0-9_.-]+$/;
+/** GitHub user and organization names: letters, digits and hyphens. */
+const OWNER = /^[A-Za-z0-9-]+$/;
 
 /**
  * Parse 'https://github.com/owner/repo', 'github.com/owner/repo/tree/branch',
  * 'owner/repo' and similar forms. Returns null for anything else.
+ *
+ * A '/tree/<rest>' URL may name a branch with slashes or a folder inside a branch; `branch` is then the
+ * whole rest, and fetchRepoFiles() tries shorter prefixes when GitHub does not know it.
  */
 export function parseRepoUrl(input: string): RepoRef | null {
   let s = input.trim();
@@ -70,11 +77,17 @@ export function parseRepoUrl(input: string): RepoRef | null {
   const parts = s.split('/');
   const owner = parts[0] ?? '';
   const repo = (parts[1] ?? '').replace(/\.git$/i, '');
-  if (!NAME.test(owner) || !NAME.test(repo) || repo === '.' || repo === '..') return null;
-  // '/tree/<branch>' may contain slashes in the branch name; '/blob/<branch>/<path>' names a file.
-  // Other sub-pages (issues, pulls) still identify the repository.
-  const branch = parts[2] === 'tree' ? parts.slice(3).join('/') : parts[2] === 'blob' ? (parts[3] ?? '') : '';
-  return branch ? { owner, repo, branch: decodeURIComponent(branch) } : { owner, repo };
+  if (!OWNER.test(owner) || !NAME.test(repo) || repo === '.' || repo === '..') return null;
+  // '/blob/<branch>/<path>' ends with a file name; other sub-pages (issues, pulls) still identify the repository.
+  const rest = parts[2] === 'tree' ? parts.slice(3) : parts[2] === 'blob' ? (parts.length > 4 ? parts.slice(3, -1) : parts.slice(3)) : [];
+  if (!rest.length || !rest[0]) return { owner, repo };
+  let branch: string;
+  try {
+    branch = rest.map(decodeURIComponent).join('/');
+  } catch {
+    return null;
+  }
+  return { owner, repo, branch };
 }
 
 /** Lower number = fetched first. Undefined = not a file an agent loads. */
@@ -155,7 +168,18 @@ export async function fetchRepoFiles(input: RepoRef, opts: FetchOptions = {}): P
     const meta: unknown = await (await request(base, opts, 'application/vnd.github+json')).json();
     branch = typeof meta === 'object' && meta && 'default_branch' in meta && typeof meta.default_branch === 'string' ? meta.default_branch : 'main';
   }
-  const treeRes: unknown = await (await request(`${base}/git/trees/${encodeURIComponent(branch)}?recursive=1`, opts, 'application/vnd.github+json')).json();
+  // A '/tree/main/docs' URL names a folder inside branch 'main': on 404, drop path segments until a branch is found.
+  let treeRes: unknown;
+  for (;;) {
+    try {
+      treeRes = await (await request(`${base}/git/trees/${encodeURIComponent(branch)}?recursive=1`, opts, 'application/vnd.github+json')).json();
+      break;
+    } catch (e) {
+      const cut = branch.lastIndexOf('/');
+      if (!(e instanceof GitHubError && e.kind === 'not-found') || cut <= 0) throw e;
+      branch = branch.slice(0, cut);
+    }
+  }
   const tree = readTree(treeRes);
   const { selected, skipped } = selectAgentFiles(tree.entries);
   const items: ProgressItem[] = [...selected.map((e) => ({ path: e.path, status: 'pending' as ProgressStatus })), ...skipped];
@@ -163,16 +187,31 @@ export async function fetchRepoFiles(input: RepoRef, opts: FetchOptions = {}): P
   emit();
 
   const files: RawFile[] = [];
+  let rateLimited: GitHubError | undefined;
   for (let i = 0; i < selected.length; i++) {
     const entry = selected[i]!;
+    if (rateLimited) {
+      items[i] = { path: entry.path, status: 'skipped', note: 'not fetched: GitHub rate limit reached' };
+      continue;
+    }
     items[i] = { path: entry.path, status: 'fetching' };
     emit();
     const encodedPath = entry.path.split('/').map(encodeURIComponent).join('/');
     // The raw media type returns the file bytes directly; ref pins the exact commit of the tree.
-    const res = await request(`${base}/contents/${encodedPath}?ref=${encodeURIComponent(tree.sha || branch)}`, opts, 'application/vnd.github.raw+json').catch((e: unknown) => {
-      if (e instanceof GitHubError && e.kind !== 'not-found') throw e;
-      return null;
-    });
+    let res: Response | null;
+    try {
+      res = await request(`${base}/contents/${encodedPath}?ref=${encodeURIComponent(tree.sha || branch)}`, opts, 'application/vnd.github.raw+json');
+    } catch (e) {
+      if (!(e instanceof GitHubError) || (e.kind !== 'not-found' && e.kind !== 'rate-limit')) throw e;
+      // Out of requests part-way: keep what was fetched. With nothing fetched yet, report the limit itself.
+      if (e.kind === 'rate-limit') {
+        if (!files.length) throw e;
+        rateLimited = e;
+        items[i] = { path: entry.path, status: 'skipped', note: 'not fetched: GitHub rate limit reached' };
+        continue;
+      }
+      res = null;
+    }
     if (!res) {
       items[i] = { path: entry.path, status: 'error', note: 'could not be read' };
       emit();
@@ -183,11 +222,13 @@ export async function fetchRepoFiles(input: RepoRef, opts: FetchOptions = {}): P
     items[i] = { path: entry.path, status: 'done' };
     emit();
   }
+  if (rateLimited) emit();
   return {
     ref: { owner: input.owner, repo: input.repo, branch },
     files,
     skipped: items.filter((i) => i.status === 'skipped' || i.status === 'error'),
     truncated: tree.truncated,
+    ...(rateLimited ? { rateLimited } : {}),
   };
 }
 

@@ -18,8 +18,8 @@ import {
   SEVERITY_RANK,
   type Severity,
 } from '../core/index.ts';
-import { collectFiles } from './files.ts';
-import { colorEnabled, formatReport, formatReveal, makeColors } from './format.ts';
+import { collectFiles, decodeText, type CollectResult } from './files.ts';
+import { colorEnabled, formatReport, formatReveal, makeColors, printable } from './format.ts';
 import pkg from '../../package.json' with { type: 'json' };
 
 const VERSION: string = pkg.version;
@@ -32,7 +32,8 @@ Usage:
   agent-xray scan [paths...] [options]
       --format text|json|sarif   output format (default: text)
       --out <file>               write output to a file instead of stdout
-      --fail-on <severity>       exit 1 if a finding is at or above: critical|high|medium|low|none (default: none)
+      --fail-on <severity>       exit 1 if a finding is at or above: critical|high|medium|low|none (default: none);
+                                 exit 2 if a named path is missing or a file cannot be read
       --disable <id>             treat a tool ('server/tool') or server ('server:<name>') as switched off; repeatable
   agent-xray pin [paths...] [--lock <file>] [--check]
       write tool-definition hashes to ${LOCKFILE_NAME}, or with --check compare and exit 1 on changes
@@ -79,7 +80,7 @@ export function run(argv: string[], io: CliIO): number {
     }
   } catch (e) {
     if (e instanceof UsageError || (e instanceof TypeError && 'code' in e && String(e.code).startsWith('ERR_PARSE_ARGS'))) {
-      io.stderr(`agent-xray: ${e.message}\nRun "agent-xray --help" for usage.\n`);
+      io.stderr(`agent-xray: ${printable(e.message)}\nRun "agent-xray --help" for usage.\n`);
       return 2;
     }
     throw e;
@@ -109,8 +110,10 @@ function scan(args: string[], io: CliIO): number {
   const failOn = values['fail-on'];
   if (!FAIL_LEVELS.includes(failOn)) throw new UsageError(`--fail-on must be one of ${FAIL_LEVELS.join(', ')}, got "${failOn}"`);
 
-  const { files, skipped } = collectFiles(positionals.length ? positionals : ['.'], io.cwd);
-  const bundle = loadBundleFromFiles(files, { disabled: values.disable ?? [] });
+  const collected = collectFiles(positionals.length ? positionals : ['.'], io.cwd);
+  if (reportMissing(collected, io)) return 2;
+  const { files } = collected;
+  const bundle = loadBundleFromFiles(files, { disabled: values.disable ?? [], unread: collected.unread });
   const report = analyze(bundle);
   const sources = Object.fromEntries(files.map((f) => [f.path, f.content]));
 
@@ -119,16 +122,34 @@ function scan(args: string[], io: CliIO): number {
   else if (format === 'sarif') output = JSON.stringify(toSarif(report, { toolVersion: VERSION, sources }), null, 2) + '\n';
   else {
     const colors = makeColors(values.out ? false : colorEnabled(io.env, io.isTTY));
-    output = formatReport(report, { colors, sources, version: VERSION, fileCount: files.length, skipped });
+    output = formatReport(report, { colors, sources, version: VERSION, fileCount: files.length, notes: collected.notes });
   }
   if (values.out) {
-    writeFileSync(resolve(io.cwd, values.out), output);
-    io.stderr(`agent-xray: wrote ${format} report to ${values.out}\n`);
+    try {
+      writeFileSync(resolve(io.cwd, values.out), output);
+    } catch (e) {
+      io.stderr(`agent-xray: cannot write ${printable(values.out)}: ${e instanceof Error ? printable(e.message) : 'write failed'}\n`);
+      return 2;
+    }
+    io.stderr(`agent-xray: wrote ${format} report to ${printable(values.out)}\n`);
   } else io.stdout(output);
 
+  // A scan that could not read its input must not pass: exit 2 is distinct from 1 (findings).
+  if (reportIoErrors(collected, io)) return 2;
   if (failOn === 'none') return 0;
   const threshold = SEVERITY_RANK[failOn as Severity];
   return report.findings.some((f) => SEVERITY_RANK[f.severity] >= threshold) ? 1 : 0;
+}
+
+/** Explicitly named paths that do not exist; returns true when there were any. */
+function reportMissing(collected: CollectResult, io: CliIO): boolean {
+  for (const m of collected.missing) io.stderr(`agent-xray: no such file or directory: ${printable(m)}\n`);
+  return collected.missing.length > 0;
+}
+
+function reportIoErrors(collected: CollectResult, io: CliIO): boolean {
+  for (const e of collected.ioErrors) io.stderr(`agent-xray: cannot read ${printable(e.path)}: ${printable(e.reason)}\n`);
+  return collected.ioErrors.length > 0;
 }
 
 function pin(args: string[], io: CliIO): number {
@@ -141,22 +162,36 @@ function pin(args: string[], io: CliIO): number {
     },
   });
   const lockPath = resolve(io.cwd, values.lock);
-  const { files } = collectFiles(positionals.length ? positionals : ['.'], io.cwd);
-  const tools = collectPinnableTools(loadBundleFromFiles(files));
+  const collected = collectFiles(positionals.length ? positionals : ['.'], io.cwd);
+  // A lockfile written from a partial read would pin an incomplete tool set.
+  if (reportMissing(collected, io) || reportIoErrors(collected, io)) return 2;
+  const tools = collectPinnableTools(loadBundleFromFiles(collected.files));
   const current = createLockfile(tools);
   if (!values.check) {
-    writeFileSync(lockPath, serializeLockfile(current));
+    try {
+      writeFileSync(lockPath, serializeLockfile(current));
+    } catch (e) {
+      io.stderr(`agent-xray: cannot write ${printable(values.lock)}: ${e instanceof Error ? printable(e.message) : 'write failed'}\n`);
+      return 2;
+    }
     io.stdout(`Pinned ${tools.length} tool definition${tools.length === 1 ? '' : 's'} to ${values.lock}\n`);
     return 0;
   }
   if (!existsSync(lockPath)) throw new UsageError(`lockfile ${values.lock} not found; run "agent-xray pin" first`);
-  const lock = parseLockfile(readFileSync(lockPath, 'utf8'));
+  let lockText: string;
+  try {
+    lockText = readFileSync(lockPath, 'utf8');
+  } catch (e) {
+    io.stderr(`agent-xray: cannot read ${printable(values.lock)}: ${e instanceof Error ? printable(e.message) : 'read failed'}\n`);
+    return 2;
+  }
+  const lock = parseLockfile(lockText);
   if (!lock) throw new UsageError(`${values.lock} is not a valid ${LOCKFILE_NAME}`);
   const diff = diffLockfile(lock, current);
   const lines: string[] = [];
-  for (const c of diff.changed) lines.push(`changed  ${c.id}  (${c.fields.join(', ')})`);
-  for (const id of diff.added) lines.push(`added    ${id}`);
-  for (const id of diff.removed) lines.push(`removed  ${id}`);
+  for (const c of diff.changed) lines.push(`changed  ${printable(c.id)}  (${c.fields.map(printable).join(', ')})`);
+  for (const id of diff.added) lines.push(`added    ${printable(id)}`);
+  for (const id of diff.removed) lines.push(`removed  ${printable(id)}`);
   if (!lines.length) {
     io.stdout(`All ${tools.length} tool definitions match ${values.lock}\n`);
     return 0;
@@ -170,13 +205,20 @@ function reveal(args: string[], io: CliIO): number {
   const file = positionals[0];
   if (!file) throw new UsageError('reveal needs a file');
   const path = resolve(io.cwd, file);
-  if (!existsSync(path)) throw new UsageError(`file not found: ${file}`);
-  const text = readFileSync(path, 'utf8');
+  if (!existsSync(path)) throw new UsageError(`file not found: ${printable(file)}`);
+  let text: string;
+  try {
+    const buf = readFileSync(path);
+    text = decodeText(buf) ?? buf.toString('utf8');
+  } catch (e) {
+    io.stderr(`agent-xray: cannot read ${printable(file)}: ${e instanceof Error ? printable(e.message) : 'read failed'}\n`);
+    return 2;
+  }
   const runs = scanHidden(text);
   const view = renderReveal(file, text, runs);
   const colors = makeColors(colorEnabled(io.env, io.isTTY));
   io.stdout(formatReveal(view.agentView, colors));
   if (!view.agentView.endsWith('\n')) io.stdout('\n');
-  io.stderr(`agent-xray: ${runs.length} hidden run${runs.length === 1 ? '' : 's'} in ${file}\n`);
+  io.stderr(`agent-xray: ${runs.length} hidden run${runs.length === 1 ? '' : 's'} in ${printable(file)}\n`);
   return 0;
 }
