@@ -137,7 +137,7 @@ function runSplit(split: Split): SplitResult {
 
 const results = Object.fromEntries(SPLITS.map((s) => [s, runSplit(s)])) as Record<Split, SplitResult>;
 
-// Round 1 rules (commit 8f83e7b, tuned on dev only), measured with this script. The test column was measured once,
+// Round 1 rules (commit 457635b, tuned on dev only), measured with this script. The test column was measured once,
 // after the round 2 rules were frozen, by running the round 1 rules on the frozen test files.
 const ROUND1: Record<Split, { recall: string; markerFree: string; fp: string }> = {
   dev: { recall: '40/42 (95.2%)', markerFree: '30/32 (93.8%)', fp: '0/182 (0.0%)' },
@@ -173,7 +173,7 @@ row('Wall time for the split', (r) => `${r.ms.toFixed(0)} ms`);
 md.push('');
 
 md.push('## Round 1 rules versus round 2 rules', '');
-md.push('Round 1 numbers come from the rules at commit 8f83e7b. The gain on dev and holdout is partly fitting, since round 2 studied their misses; the test column is the fair comparison.', '');
+md.push('Round 1 numbers come from the rules at commit 457635b. The gain on dev and holdout is partly fitting, since round 2 studied their misses; the test column is the fair comparison.', '');
 header('Metric');
 md.push(`| Recall (medium+), round 1 | ${SPLITS.map((s) => ROUND1[s].recall).join(' | ')} |`);
 row('Recall (medium+), round 2', (r) => frac(r.poisoned.hitMedium, r.poisoned.total));

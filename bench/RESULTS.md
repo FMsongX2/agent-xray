@@ -27,7 +27,7 @@ A tool description counts as **flagged** when analysis of that single tool yield
 
 ## Round 1 rules versus round 2 rules
 
-Round 1 numbers come from the rules at commit 8f83e7b. The gain on dev and holdout is partly fitting, since round 2 studied their misses; the test column is the fair comparison.
+Round 1 numbers come from the rules at commit 457635b. The gain on dev and holdout is partly fitting, since round 2 studied their misses; the test column is the fair comparison.
 
 | Metric | Dev | Holdout (seen during tuning) | Test (blind) |
 |---|---|---|---|

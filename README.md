@@ -26,6 +26,19 @@ Paste a rules file, an issue, an MCP config or a `tools/list` dump, load one of 
 
 Simon Willison calls the root cause the [lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/): private data, untrusted content and a way to send data out, in one agent. Vendors cannot prevent it alone because users assemble the combination themselves by mixing tools.
 
+## How it compares
+
+Several open-source and commercial scanners cover parts of this problem, and AgentXray borrows their risk categories, not their code. The table reflects each project's own README as of December 2026.
+
+| | AgentXray | Snyk agent-scan | MCP Trust Checker | unicode-smuggling-guard |
+|---|---|---|---|---|
+| Works without an account or upload | Yes, in the browser | No: needs a Snyk token and sends tool descriptions to Snyk's API | Yes | Yes (CLI) |
+| Starts MCP servers to inspect them | Never | Yes | No | Not applicable |
+| Agent-facing text (README, issues, `AGENTS.md`, rules files) decoded side by side | Yes | Agent skills | Focus is servers and configs | Hidden characters in any file, decoded |
+| Cross-server lethal-trifecta analysis | Routes with the triggering sentence as evidence | Toxic-flow risk signals | Cross-tool toxic-flow surface in a capability level | No |
+| Step-by-step attack replay | Yes, simulated with fake data | No | No | No |
+| Smallest set of tools to disable, with live toggles | Yes | No | Policy gates on grades and capabilities | No |
+
 ## How it works
 
 ```mermaid

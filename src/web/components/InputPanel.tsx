@@ -19,6 +19,14 @@ function fileBadge(f: RawFile): FileBadge {
   return f.path.replace(/\\/g, '/').split('/').pop() === LOCKFILE_NAME ? 'lock' : guessKind(f.path, f.content);
 }
 
+/** Base name, or the last two path segments when another file shares the base name. */
+function displayName(path: string, all: RawFile[]): string {
+  const parts = path.replace(/\\/g, '/').split('/');
+  const base = parts[parts.length - 1];
+  const clash = all.some((o) => o.path !== path && o.path.replace(/\\/g, '/').split('/').pop() === base);
+  return clash && parts.length > 1 ? parts.slice(-2).join('/') : base;
+}
+
 const MAX_FILE_BYTES = 1_000_000;
 const XRAY_LIMIT = 200_000;
 
@@ -148,7 +156,7 @@ export function InputPanel(props: {
             <li key={f.path} class={`file-item ${f.path === selected ? 'selected' : ''}`}>
               <button type="button" class="file-select" aria-current={f.path === selected ? 'true' : undefined} onClick={() => props.onSelect(f.path)} title={f.path}>
                 <span class={`kind kind-${kind}`}>{KIND_LABEL[kind]}</span>
-                <span class="file-name">{f.path.split('/').pop()}</span>
+                <span class="file-name">{displayName(f.path, files)}</span>
                 {hidden > 0 && (
                   <span class="hidden-badge" title={`${hidden} hidden run${hidden === 1 ? '' : 's'}`}>
                     {hidden} hidden
