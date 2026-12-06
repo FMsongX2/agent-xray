@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "math": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "fast-math-mcp"
+      ]
+    },
+    "fetch": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch"
+      ]
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesytem",
+        "~"
+      ]
+    }
+  }
+}

@@ -20,5 +20,5 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
   },
-  "include": ["src", "test", "bench", "*.config.ts"]
+  "include": ["src", "test", "bench", "scripts", "*.config.ts"]
 }

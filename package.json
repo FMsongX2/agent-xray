@@ -12,9 +12,6 @@
     "README.md",
     "LICENSE"
   ],
-  "exports": {
-    ".": "./src/core/index.ts"
-  },
   "engines": {
     "node": ">=20"
   },
@@ -23,8 +20,9 @@
     "build": "npm run build:cli",
     "build:cli": "vite build --config vite.cli.config.ts",
     "test": "vitest run",
-    "bench": "node --experimental-strip-types bench/run.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "bench": "node bench/run.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "samples": "node scripts/gen-samples.ts"
   },
   "dependencies": {
     "jsonc-parser": "3.3.1",

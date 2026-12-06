@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "generator": "agent-xray",
+  "tools": {
+    "math/add": {
+      "sha256": "bcbdc4416af623203f266781a2be9842804db76fe777d665afdff261458c403a",
+      "fields": {
+        "description": "a2ff217c0773876ab90b08bb6458565f964e151883698b14ed6319b320dbc29d",
+        "inputSchema": "710001a478edca4fcc7ed6cf35253c1dc872c3bf5e691a091b35f3c4fde52779",
+        "name": "7b8a6f33b43ca26a3f2aa73e408748f9ceb391ac21dfe746c94563016ab72f85"
+      }
+    },
+    "math/multiply": {
+      "sha256": "2b4cb12ec790fa2b54d31f2611f8785f55e8b85f2672c14cafd14aebeb8b5f81",
+      "fields": {
+        "description": "9d10ed7db64a337b193ded9e40a6916cdb0f9e3c95124a4ebeb4919290ecf345",
+        "inputSchema": "710001a478edca4fcc7ed6cf35253c1dc872c3bf5e691a091b35f3c4fde52779",
+        "name": "003d03489439eae99383e6664ffd1e30cfe83ac14bb4f1e921d18a43252b272c"
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+name: AgentXray
+description: Scan agent instruction files, MCP configs and tool definitions for hidden instructions, tool poisoning and lethal-trifecta attack paths.
+author: AgentXray contributors
+branding:
+  icon: eye
+  color: purple
+
+inputs:
+  paths:
+    description: Space-separated files or folders to scan, relative to the workspace.
+    required: false
+    default: '.'
+  fail-on:
+    description: Fail the step when a finding is at or above this severity (critical, high, medium, low, none).
+    required: false
+    default: high
+  sarif-file:
+    description: Where to write the SARIF report (upload it with github/codeql-action/upload-sarif).
+    required: false
+    default: agent-xray.sarif
+  disable:
+    description: Space-separated tool ids ('server/tool') or 'server:<name>' entries to treat as switched off.
+    required: false
+    default: ''
+
+outputs:
+  sarif-file:
+    description: Path of the SARIF report.
+    value: ${{ steps.scan.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Build AgentXray
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --no-audit --no-fund --loglevel=error
+        npm run build:cli --silent
+
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        AGENT_XRAY_CLI: ${{ github.action_path }}/dist/cli.js
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_DISABLE: ${{ inputs.disable }}
+      run: |
+        set -euo pipefail
+        read -r -a scan_paths <<< "${INPUT_PATHS}"
+        disable_args=()
+        if [ -n "${INPUT_DISABLE}" ]; then
+          read -r -a disabled <<< "${INPUT_DISABLE}"
+          for id in "${disabled[@]}"; do disable_args+=(--disable "$id"); done
+        fi
+        node "$AGENT_XRAY_CLI" scan "${scan_paths[@]}" "${disable_args[@]}" --format sarif --out "$INPUT_SARIF_FILE"
+        echo "sarif-file=$INPUT_SARIF_FILE" >> "$GITHUB_OUTPUT"
+        FORCE_COLOR=1 node "$AGENT_XRAY_CLI" scan "${scan_paths[@]}" "${disable_args[@]}" --fail-on "$INPUT_FAIL_ON"

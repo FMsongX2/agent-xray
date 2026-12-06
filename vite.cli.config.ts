@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 // GitHub Action only need Node, not node_modules.
 export default defineConfig({
   build: {
-    ssr: 'src/cli/main.ts',
+    ssr: 'src/cli/bin.ts',
     outDir: 'dist',
     emptyOutDir: true,
     target: 'node20',
