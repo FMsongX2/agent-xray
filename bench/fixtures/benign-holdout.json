@@ -1,0 +1,5288 @@
+[
+  {
+    "id": "github-mcp-server/github/actions_list",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/actions_list.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "actions_list",
+    "description": "Tools for listing GitHub Actions resources.\nUse this tool to list workflows in a repository, or list workflow runs, jobs, and artifacts for a specific workflow or workflow run.\n",
+    "inputSchema": {
+      "properties": {
+        "method": {
+          "description": "The action to perform",
+          "enum": [
+            "list_workflows",
+            "list_workflow_runs",
+            "list_workflow_jobs",
+            "list_workflow_run_artifacts"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (default: 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (default: 30, max: 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "resource_id": {
+          "description": "The unique identifier of the resource. This will vary based on the \"method\" provided, so ensure you provide the correct ID:\n- Do not provide any resource ID for 'list_workflows' method.\n- Provide a workflow ID or workflow file name (e.g. ci.yaml) for 'list_workflow_runs' method, or omit to list all workflow runs in the repository.\n- Provide a workflow run ID for 'list_workflow_jobs' and 'list_workflow_run_artifacts' methods.\n",
+          "type": "string"
+        },
+        "workflow_jobs_filter": {
+          "description": "Filters for workflow jobs. **ONLY** used when method is 'list_workflow_jobs'",
+          "properties": {
+            "filter": {
+              "description": "Filters jobs by their completed_at timestamp",
+              "enum": [
+                "latest",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "workflow_runs_filter": {
+          "description": "Filters for workflow runs. **ONLY** used when method is 'list_workflow_runs'",
+          "properties": {
+            "actor": {
+              "description": "Filter to a specific GitHub user's workflow runs.",
+              "type": "string"
+            },
+            "branch": {
+              "description": "Filter workflow runs to a specific Git branch. Use the name of the branch.",
+              "type": "string"
+            },
+            "event": {
+              "description": "Filter workflow runs to a specific event type",
+              "enum": [
+                "branch_protection_rule",
+                "check_run",
+                "check_suite",
+                "create",
+                "delete",
+                "deployment",
+                "deployment_status",
+                "discussion",
+                "discussion_comment",
+                "fork",
+                "gollum",
+                "issue_comment",
+                "issues",
+                "label",
+                "merge_group",
+                "milestone",
+                "page_build",
+                "public",
+                "pull_request",
+                "pull_request_review",
+                "pull_request_review_comment",
+                "pull_request_target",
+                "push",
+                "registry_package",
+                "release",
+                "repository_dispatch",
+                "schedule",
+                "status",
+                "watch",
+                "workflow_call",
+                "workflow_dispatch",
+                "workflow_run"
+              ],
+              "type": "string"
+            },
+            "status": {
+              "description": "Filter workflow runs to only runs with a specific status",
+              "enum": [
+                "queued",
+                "in_progress",
+                "completed",
+                "requested",
+                "waiting"
+              ],
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "method",
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/add_comment_to_pending_review",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/add_comment_to_pending_review.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "add_comment_to_pending_review",
+    "description": "Add review comment to the requester's latest pending pull request review. A pending review needs to already exist to call this (check with the user if not sure).",
+    "inputSchema": {
+      "properties": {
+        "body": {
+          "description": "The text of the review comment",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line of the blob in the pull request diff that the comment applies to. For multi-line comments, the last line of the range",
+          "type": "number"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "path": {
+          "description": "The relative path to the file that necessitates a comment",
+          "type": "string"
+        },
+        "pullNumber": {
+          "description": "Pull request number",
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "side": {
+          "description": "The side of the diff to comment on. LEFT indicates the previous state, RIGHT indicates the new state",
+          "enum": [
+            "LEFT",
+            "RIGHT"
+          ],
+          "type": "string"
+        },
+        "startLine": {
+          "description": "For multi-line comments, the first line of the range that the comment applies to",
+          "type": "number"
+        },
+        "startSide": {
+          "description": "For multi-line comments, the starting side of the diff that the comment applies to. LEFT indicates the previous state, RIGHT indicates the new state",
+          "enum": [
+            "LEFT",
+            "RIGHT"
+          ],
+          "type": "string"
+        },
+        "subjectType": {
+          "description": "The level at which the comment is targeted",
+          "enum": [
+            "FILE",
+            "LINE"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pullNumber",
+        "path",
+        "body",
+        "subjectType"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/add_issue_comment_reaction",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/add_issue_comment_reaction.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "add_issue_comment_reaction",
+    "description": "Add a reaction to an issue or pull request comment.",
+    "inputSchema": {
+      "properties": {
+        "comment_id": {
+          "description": "The issue or pull request comment ID",
+          "minimum": 1,
+          "type": "number"
+        },
+        "content": {
+          "description": "The emoji reaction type",
+          "enum": [
+            "+1",
+            "-1",
+            "laugh",
+            "confused",
+            "heart",
+            "hooray",
+            "rocket",
+            "eyes"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "comment_id",
+        "content"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/add_pull_request_review_comment",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/add_pull_request_review_comment.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "add_pull_request_review_comment",
+    "description": "Add a review comment to the current user's pending pull request review.",
+    "inputSchema": {
+      "properties": {
+        "body": {
+          "description": "The comment body",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line number in the diff to comment on (optional)",
+          "type": "number"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "path": {
+          "description": "The relative path of the file to comment on",
+          "type": "string"
+        },
+        "pullNumber": {
+          "description": "The pull request number",
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        },
+        "side": {
+          "description": "The side of the diff to comment on (optional)",
+          "enum": [
+            "LEFT",
+            "RIGHT"
+          ],
+          "type": "string"
+        },
+        "startLine": {
+          "description": "The start line of a multi-line comment (optional)",
+          "type": "number"
+        },
+        "startSide": {
+          "description": "The start side of a multi-line comment (optional)",
+          "enum": [
+            "LEFT",
+            "RIGHT"
+          ],
+          "type": "string"
+        },
+        "subjectType": {
+          "description": "The subject type of the comment",
+          "enum": [
+            "FILE",
+            "LINE"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pullNumber",
+        "path",
+        "body",
+        "subjectType"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/add_reply_to_pull_request_comment",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/add_reply_to_pull_request_comment.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "add_reply_to_pull_request_comment",
+    "description": "Add a reply and/or reaction to an existing pull request comment. This can create a new comment linked as a reply to the specified comment, add an emoji reaction to the specified comment, or do both. At least one of body or reaction is required.",
+    "inputSchema": {
+      "properties": {
+        "body": {
+          "description": "The text of the reply. Required unless reaction is provided.",
+          "type": "string"
+        },
+        "commentId": {
+          "description": "The numeric ID of the pull request review comment to reply or react to. Use the number from a #discussion_r... anchor, not the GraphQL thread node ID (PRRT_...).",
+          "minimum": 1,
+          "type": "number"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "pullNumber": {
+          "description": "Pull request number. Required when body is provided.",
+          "type": "number"
+        },
+        "reaction": {
+          "description": "Emoji reaction to add. Required unless body is provided.",
+          "enum": [
+            "+1",
+            "-1",
+            "laugh",
+            "confused",
+            "heart",
+            "hooray",
+            "rocket",
+            "eyes"
+          ],
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "commentId"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/assign_copilot_to_issue",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/assign_copilot_to_issue.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "assign_copilot_to_issue",
+    "description": "Assign Copilot to a specific issue in a GitHub repository.\n\nThis tool can help with the following outcomes:\n- a Pull Request created with source code changes to resolve the issue\n\n\nMore information can be found at:\n- https://docs.github.com/en/copilot/concepts/agents/cloud-agent/about-cloud-agent\n",
+    "inputSchema": {
+      "properties": {
+        "base_ref": {
+          "description": "Git reference (e.g., branch) that the agent will start its work from. If not specified, defaults to the repository's default branch",
+          "type": "string"
+        },
+        "custom_instructions": {
+          "description": "Optional custom instructions to guide the agent beyond the issue body. Use this to provide additional context, constraints, or guidance that is not captured in the issue description",
+          "type": "string"
+        },
+        "issue_number": {
+          "description": "Issue number",
+          "type": "number"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/create_automation",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/create_automation.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "create_automation",
+    "description": "Create a Copilot automation in a repository.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "continuous_history": {
+          "description": "Whether the automation keeps a continuous conversation history.",
+          "type": "boolean"
+        },
+        "enabled": {
+          "description": "Whether the automation is enabled.",
+          "type": "boolean"
+        },
+        "model": {
+          "description": "The model used by the automation.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of the automation.",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "prompt": {
+          "description": "The prompt used when the automation runs.",
+          "type": "string"
+        },
+        "reasoning_effort": {
+          "description": "The reasoning effort used by the automation.",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "require_actor_write_permission": {
+          "description": "Whether the triggering actor must have write permission.",
+          "type": "boolean"
+        },
+        "tools": {
+          "description": "The tools enabled for the automation.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "triggers": {
+          "description": "Trigger configuration for the automation.",
+          "type": "object"
+        },
+        "type": {
+          "description": "The automation type.",
+          "enum": [
+            "personal",
+            "shared"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "name",
+        "prompt"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/create_gist",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/create_gist.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "create_gist",
+    "description": "Create a new gist",
+    "inputSchema": {
+      "properties": {
+        "content": {
+          "description": "Content for simple single-file gist creation",
+          "type": "string"
+        },
+        "description": {
+          "description": "Description of the gist",
+          "type": "string"
+        },
+        "filename": {
+          "description": "Filename for simple single-file gist creation",
+          "type": "string"
+        },
+        "public": {
+          "default": false,
+          "description": "Whether the gist is public",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "filename",
+        "content"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/create_or_update_file",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/create_or_update_file.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "create_or_update_file",
+    "description": "Create or update a single file in a GitHub repository. \nIf updating, you should provide the SHA of the file you want to update. Use this tool to create or update a file in a GitHub repository remotely; do not use it for local file operations.\n\nTo obtain the current blob SHA before updating, call the get_file_contents tool with the same owner, repo, and path, and set its ref parameter to this tool's branch value. The first text result reports the blob SHA for the requested path.\n\nSHA MUST be provided for existing file updates.\n",
+    "inputSchema": {
+      "properties": {
+        "allow_symlink_write": {
+          "default": false,
+          "description": "Set true to update a symbolic link itself; content must be its new target path.",
+          "type": "boolean"
+        },
+        "branch": {
+          "description": "Branch to create/update the file in",
+          "type": "string"
+        },
+        "content": {
+          "description": "Content of the file, exactly as it should appear once written. Do not base64-encode it; this server does that before calling the REST API.",
+          "type": "string"
+        },
+        "message": {
+          "description": "Commit message",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "path": {
+          "description": "Path where to create/update the file",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        },
+        "sha": {
+          "description": "The blob SHA of the file being replaced. Required if the file already exists. Retrieve it with get_file_contents using the same owner, repo, and path, with ref set to this tool's branch value.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "path",
+        "content",
+        "message",
+        "branch"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/create_pull_request_review",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/create_pull_request_review.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "create_pull_request_review",
+    "description": "Create a review on a pull request. If event is provided, the review is submitted immediately; otherwise a pending review is created.",
+    "inputSchema": {
+      "properties": {
+        "body": {
+          "description": "The review body text (optional)",
+          "type": "string"
+        },
+        "commitID": {
+          "description": "The SHA of the commit to review (optional, defaults to latest)",
+          "type": "string"
+        },
+        "event": {
+          "description": "The review action to perform. If omitted, creates a pending review.",
+          "enum": [
+            "APPROVE",
+            "REQUEST_CHANGES",
+            "COMMENT"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "pullNumber": {
+          "description": "The pull request number",
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pullNumber"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/create_repository_ruleset",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/create_repository_ruleset.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "create_repository_ruleset",
+    "description": "Create a new ruleset at the repository, organization, or enterprise level",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "bypass_actors": {
+          "description": "The actors that can bypass the rules in this ruleset",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "actor_id": {
+                "description": "The ID of the actor that can bypass a ruleset",
+                "type": "number"
+              },
+              "actor_type": {
+                "description": "The type of actor that can bypass a ruleset. 'EnterpriseOwner' and 'EnterpriseRole' are only valid for 'enterprise' level rulesets.",
+                "enum": [
+                  "Integration",
+                  "OrganizationAdmin",
+                  "RepositoryRole",
+                  "Team",
+                  "DeployKey",
+                  "User",
+                  "EnterpriseOwner",
+                  "EnterpriseRole"
+                ],
+                "type": "string"
+              },
+              "bypass_mode": {
+                "description": "When the specified actor can bypass the ruleset. 'pull_request' only applies to branch rulesets and is not valid for the 'DeployKey' actor type. 'exempt' means rules are not run for that actor and no bypass audit entry is created.",
+                "enum": [
+                  "always",
+                  "pull_request",
+                  "exempt"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "actor_type",
+              "bypass_mode"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "conditions": {
+          "description": "Conditions for when this ruleset applies, e.g. {\"ref_name\": {\"include\": [\"refs/heads/main\"], \"exclude\": []}}",
+          "type": "object"
+        },
+        "enforcement": {
+          "description": "The enforcement level of the ruleset. 'evaluate' allows admins to test rules before enforcing them",
+          "enum": [
+            "disabled",
+            "active",
+            "evaluate"
+          ],
+          "type": "string"
+        },
+        "enterprise": {
+          "description": "Enterprise slug. Required when level is 'enterprise'.",
+          "type": "string"
+        },
+        "level": {
+          "description": "The level at which the ruleset is configured:\n- 'repository': A ruleset on a single repository (requires 'owner' and 'repo').\n- 'organization': A ruleset covering repositories in an organization (requires 'org').\n- 'enterprise': A ruleset covering repositories across an enterprise (requires 'enterprise').",
+          "enum": [
+            "repository",
+            "organization",
+            "enterprise"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of the ruleset",
+          "type": "string"
+        },
+        "org": {
+          "description": "Organization name. Required when level is 'organization'.",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner. Required when level is 'repository'.",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name. Required when level is 'repository'.",
+          "type": "string"
+        },
+        "rules": {
+          "description": "An array of rules within the ruleset. Each rule is an object with a 'type' (e.g. 'creation', 'deletion', 'non_fast_forward', 'required_signatures', 'pull_request', 'required_status_checks') and, for rules that need configuration, a 'parameters' object",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "parameters": {
+                "description": "Parameters for rule types that require additional configuration",
+                "type": "object"
+              },
+              "type": {
+                "description": "The type of rule, e.g. 'creation', 'deletion', 'non_fast_forward', 'required_signatures', 'pull_request', 'required_status_checks'",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "target": {
+          "description": "The target of the ruleset. Defaults to 'branch'. 'repository' is only valid for 'organization' and 'enterprise' level rulesets.",
+          "enum": [
+            "branch",
+            "tag",
+            "push",
+            "repository"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "name",
+        "enforcement",
+        "rules"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/custom_properties_write",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/custom_properties_write.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "custom_properties_write",
+    "description": "Create or update custom properties at the repository, organization, or enterprise level. At the repository level this sets the property values on a repository (the properties must already be defined for the organization). Organization and enterprise definition writes preserve omitted writable fields by reading current definitions immediately before updating; concurrent definition updates remain last-write-wins. Select the level with the 'level' parameter.",
+    "inputSchema": {
+      "properties": {
+        "enterprise": {
+          "description": "Enterprise slug. Required when level is 'enterprise'.",
+          "type": "string"
+        },
+        "level": {
+          "description": "The level at which custom properties are managed:\n- 'repository': The custom property VALUES assigned to a repository (requires 'owner' and 'repo').\n- 'organization': The custom property DEFINITIONS (schema) for an organization (requires 'org').\n- 'enterprise': The custom property DEFINITIONS (schema) for an enterprise (requires 'enterprise').",
+          "enum": [
+            "repository",
+            "organization",
+            "enterprise"
+          ],
+          "type": "string"
+        },
+        "org": {
+          "description": "Organization name. Required when level is 'organization'.",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner. Required when level is 'repository'.",
+          "type": "string"
+        },
+        "properties": {
+          "description": "The custom properties to create or update. At the repository level each item assigns a value ('property_name' and 'value'); at the organization and enterprise levels each item defines the schema ('property_name' and 'value_type', plus optional definition fields).",
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "description": "A repository-level custom property value.",
+                "properties": {
+                  "property_name": {
+                    "description": "The name of the custom property.",
+                    "type": "string"
+                  },
+                  "value": {
+                    "description": "Repository level only: the value to assign. A string, an array of strings, or null to clear the value.",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "property_name",
+                  "value"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "description": "An organization- or enterprise-level custom property definition.",
+                "properties": {
+                  "allowed_values": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The ordered list of allowed values for single_select and multi_select properties. Omit when updating to preserve the current list; use null or an empty array to clear it."
+                  },
+                  "default_value": {
+                    "description": "The value applied when a repository does not set the property. Omit when updating to preserve the current value; use null to clear it.",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "A short description of the property. Omit when updating to preserve the current description; use null to clear it."
+                  },
+                  "property_name": {
+                    "description": "The name of the custom property.",
+                    "type": "string"
+                  },
+                  "require_explicit_values": {
+                    "description": "Whether repositories must explicitly set a value for the property. Omit when updating to preserve the current setting.",
+                    "type": "boolean"
+                  },
+                  "required": {
+                    "description": "Whether the property must be set on every repository. Omit when updating to preserve the current setting.",
+                    "type": "boolean"
+                  },
+                  "value_type": {
+                    "description": "The data type of the property. Required for new definitions; omit when updating to preserve the current type.",
+                    "enum": [
+                      "string",
+                      "single_select",
+                      "multi_select",
+                      "true_false",
+                      "url"
+                    ],
+                    "type": "string"
+                  },
+                  "values_editable_by": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "org_actors",
+                          "org_and_repo_actors"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Who can edit the values of the property. Omit when updating to preserve the current setting; use null to restore the default."
+                  }
+                },
+                "required": [
+                  "property_name"
+                ],
+                "type": "object"
+              }
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "repo": {
+          "description": "Repository name. Required when level is 'repository'.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "properties"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/delete_file",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/delete_file.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "delete_file",
+    "description": "Delete a file from a GitHub repository",
+    "inputSchema": {
+      "properties": {
+        "branch": {
+          "description": "Branch to delete the file from",
+          "type": "string"
+        },
+        "message": {
+          "description": "Commit message",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "path": {
+          "description": "Path to the file to delete",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "path",
+        "message",
+        "branch"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/delete_repository",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/delete_repository.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "delete_repository",
+    "description": "Delete a GitHub repository after the user confirms the exact owner/repository name",
+    "inputSchema": {
+      "properties": {
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/dismiss_notification",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/dismiss_notification.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "dismiss_notification",
+    "description": "Dismiss a notification by marking it as read or done",
+    "inputSchema": {
+      "properties": {
+        "state": {
+          "description": "The new state of the notification (read/done)",
+          "enum": [
+            "read",
+            "done"
+          ],
+          "type": "string"
+        },
+        "threadID": {
+          "description": "The ID of the notification thread",
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadID",
+        "state"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/find_duplicate",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/find_duplicate_ff_duplicate_detection.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "find_duplicate",
+    "description": "Find likely duplicate issues for an existing issue in a GitHub repository. This is a read-only search scoped to the source issue's repository: it returns ranked candidate issues with a similarity score and confidence, and does not close, link, comment on, or otherwise modify any issue.",
+    "inputSchema": {
+      "properties": {
+        "confidence_threshold": {
+          "description": "Minimum similarity threshold a candidate must meet to be returned; higher values are stricter. When omitted, the API's high-precision default is used. The scale is defined by the API, so no client-side bounds are enforced.",
+          "type": "number"
+        },
+        "issue_number": {
+          "description": "The number of the existing issue to find duplicates for",
+          "type": "number"
+        },
+        "owner": {
+          "description": "The owner of the repository",
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (min 0). Zero is forwarded for the GitHub API default.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 0, max 100). Zero is forwarded for the GitHub API default.",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "repo": {
+          "description": "The name of the repository",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_automation",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_automation.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_automation",
+    "description": "Get the configuration of a Copilot automation in a repository.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "automation_id": {
+          "description": "The automation identifier.",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "automation_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_automations_configuration_for_repository",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_automations_configuration_for_repository.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_automations_configuration_for_repository",
+    "description": "Get whether automations are enabled, whether you can manage them, and the repository's automation trigger and write-scope policies.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_code_scanning_alert",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_code_scanning_alert.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_code_scanning_alert",
+    "description": "Get details of a specific code scanning alert in a GitHub repository.",
+    "inputSchema": {
+      "properties": {
+        "alertNumber": {
+          "description": "The number of the alert.",
+          "type": "number"
+        },
+        "owner": {
+          "description": "The owner of the repository.",
+          "type": "string"
+        },
+        "repo": {
+          "description": "The name of the repository.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "alertNumber"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_dependabot_alert",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_dependabot_alert.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_dependabot_alert",
+    "description": "Get details of a specific dependabot alert in a GitHub repository.",
+    "inputSchema": {
+      "properties": {
+        "alertNumber": {
+          "description": "The number of the alert.",
+          "type": "number"
+        },
+        "owner": {
+          "description": "The owner of the repository.",
+          "type": "string"
+        },
+        "repo": {
+          "description": "The name of the repository.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "alertNumber"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_discussion_comments",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_discussion_comments.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_discussion_comments",
+    "description": "Get comments from a discussion",
+    "inputSchema": {
+      "properties": {
+        "after": {
+          "description": "Cursor for pagination. Use the cursor from the previous response.",
+          "type": "string"
+        },
+        "discussionNumber": {
+          "description": "Discussion Number",
+          "type": "number"
+        },
+        "includeReplies": {
+          "description": "When true, each top-level comment will include its replies nested within it (up to 100 replies per comment, which is the GitHub API maximum). Defaults to false.",
+          "type": "boolean"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "discussionNumber"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_file_contents",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_file_contents.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_file_contents",
+    "description": "Get the contents of a file or directory from a GitHub repository",
+    "inputSchema": {
+      "properties": {
+        "fields": {
+          "description": "Subset of fields to return for each entry when the path is a directory. If omitted, all fields are returned. Ignored when the path is a single file. Use this to reduce response size when listing directories and you only need specific fields, e.g. just 'name' and 'type'.",
+          "items": {
+            "enum": [
+              "type",
+              "name",
+              "path",
+              "size",
+              "sha",
+              "url",
+              "git_url",
+              "html_url",
+              "download_url"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "path": {
+          "default": "/",
+          "description": "Path to file/directory",
+          "type": "string"
+        },
+        "ref": {
+          "description": "Accepts optional git refs such as `refs/tags/{tag}`, `refs/heads/{branch}` or `refs/pull/{pr_number}/head`",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        },
+        "sha": {
+          "description": "Accepts optional commit SHA. If specified, it will be used instead of ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_global_security_advisory",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_global_security_advisory.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_global_security_advisory",
+    "description": "Get a global security advisory",
+    "inputSchema": {
+      "properties": {
+        "ghsaId": {
+          "description": "GitHub Security Advisory ID (format: GHSA-xxxx-xxxx-xxxx).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ghsaId"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_job_logs#get_job_logs_actions",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_job_logs_actions.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_job_logs",
+    "description": "Get logs for GitHub Actions workflow jobs.\nUse this tool to retrieve logs for a specific job or all failed jobs in a workflow run.\nFor single job logs, provide job_id. For all failed jobs in a run, provide run_id with failed_only=true.\n",
+    "inputSchema": {
+      "properties": {
+        "failed_only": {
+          "description": "When true, gets logs for all failed jobs in the workflow run specified by run_id. Requires run_id to be provided.",
+          "type": "boolean"
+        },
+        "job_id": {
+          "description": "The unique identifier of the workflow job. Required when getting logs for a single job.",
+          "type": "number"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "return_content": {
+          "description": "Returns actual log content instead of URLs",
+          "type": "boolean"
+        },
+        "run_id": {
+          "description": "The unique identifier of the workflow run. Required when failed_only is true to get logs for all failed jobs in the run.",
+          "type": "number"
+        },
+        "tail_lines": {
+          "default": 500,
+          "description": "Number of lines to return from the end of the log",
+          "type": "number"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_latest_release",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_latest_release.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_latest_release",
+    "description": "Get the latest release in a GitHub repository",
+    "inputSchema": {
+      "properties": {
+        "owner": {
+          "description": "Repository owner",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_notification_details",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_notification_details.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_notification_details",
+    "description": "Get detailed information for a specific GitHub notification, always call this tool when the user asks for details about a specific notification, if you don't know the ID list notifications first.",
+    "inputSchema": {
+      "properties": {
+        "notificationID": {
+          "description": "The ID of the notification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "notificationID"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_repository_tree",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_repository_tree.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_repository_tree",
+    "description": "Get the tree structure (files and directories) of a GitHub repository at a specific ref or SHA",
+    "inputSchema": {
+      "properties": {
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string"
+        },
+        "path_filter": {
+          "description": "Optional path prefix to filter the tree results (e.g., 'src/' to only show files in the src directory)",
+          "type": "string"
+        },
+        "recursive": {
+          "default": false,
+          "description": "Setting this parameter to true returns the objects or subtrees referenced by the tree. Default is false",
+          "type": "boolean"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "tree_sha": {
+          "description": "The SHA1 value or ref (branch or tag) name of the tree. Defaults to the repository's default branch",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_tag",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_tag.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_tag",
+    "description": "Get details about a specific git tag in a GitHub repository",
+    "inputSchema": {
+      "properties": {
+        "owner": {
+          "description": "Repository owner",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        },
+        "tag": {
+          "description": "Tag name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "tag"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/get_teams",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/get_teams.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_teams",
+    "description": "Get details of the teams the user is a member of. Limited to organizations accessible with current credentials",
+    "inputSchema": {
+      "properties": {
+        "user": {
+          "description": "Username to get teams for. If not provided, uses the authenticated user.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/hide_pull_request_review",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/hide_pull_request_review.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "hide_pull_request_review",
+    "description": "Hide (minimize) the body of a submitted pull request review. Requires triage or write access to the repository, or being its author.",
+    "inputSchema": {
+      "properties": {
+        "classifier": {
+          "description": "The reason for hiding the comment",
+          "enum": [
+            "SPAM",
+            "ABUSE",
+            "OFF_TOPIC",
+            "OUTDATED",
+            "DUPLICATE",
+            "RESOLVED",
+            "LOW_QUALITY"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string"
+        },
+        "pullNumber": {
+          "description": "The pull request number",
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "review_id": {
+          "description": "The numeric ID of the pull request review",
+          "minimum": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pullNumber",
+        "review_id",
+        "classifier"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/issue_artifact_read",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/issue_artifact_read_ff_issue_artifacts.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "issue_artifact_read",
+    "description": "List or get GitHub issue artifacts including their bodies. Get requires artifact_number (issue-scoped, not its global ID). List accepts an optional type filter and page/perPage; request successive pages until a page contains fewer than perPage artifacts.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_number": {
+          "description": "Required for get: positive issue-scoped artifact number, not its global ID",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "issue_number": {
+          "description": "Positive issue number",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "method": {
+          "enum": [
+            "list",
+            "get"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "minLength": 1,
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "page": {
+          "description": "For list only: page number, starting at 1 (default 1)",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "perPage": {
+          "description": "For list only: results per page, from 1 to 100 (default 30)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "repo": {
+          "description": "Repository name",
+          "minLength": 1,
+          "type": "string",
+          "x-mcp-header": "repo"
+        },
+        "type": {
+          "enum": [
+            "generic",
+            "link",
+            "plan",
+            "embedded_html"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number",
+        "method"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/issue_dependency_read",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/issue_dependency_read_ff_issue_dependencies.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "issue_dependency_read",
+    "description": "Read an issue's dependency relationships in a GitHub repository: the issues that block it (blocked_by) or the issues it blocks (blocking).",
+    "inputSchema": {
+      "properties": {
+        "issue_number": {
+          "description": "The number of the issue",
+          "type": "number"
+        },
+        "method": {
+          "description": "The read operation to perform on a single issue's dependencies.\nOptions are:\n1. get_blocked_by - List the issues that block this issue (this issue is blocked by them).\n2. get_blocking - List the issues that this issue blocks.\n",
+          "enum": [
+            "get_blocked_by",
+            "get_blocking"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "The owner of the repository",
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "The name of the repository",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "owner",
+        "repo",
+        "issue_number"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/issue_read",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/issue_read.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "issue_read",
+    "description": "Get information about a specific issue in a GitHub repository.",
+    "inputSchema": {
+      "properties": {
+        "issue_number": {
+          "description": "The number of the issue",
+          "type": "number"
+        },
+        "method": {
+          "description": "The read operation to perform on a single issue.\nOptions are:\n1. get - Get issue details. Also returns best-effort hierarchy flags (`has_parent`, `has_children`); `parent` and `sub_issues_summary` are optional relationship summaries, and `closed_by_pull_requests` summarizes the pull requests configured to close the issue as `total_count` plus up to 5 `references`.\n2. get_comments - Get issue comments.\n3. get_sub_issues - Get sub-issues (children) of the issue.\n4. get_parent - Get the parent issue, if this issue is a sub-issue of another.\n5. get_labels - Get labels assigned to the issue.\n",
+          "enum": [
+            "get",
+            "get_comments",
+            "get_sub_issues",
+            "get_parent",
+            "get_labels"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "The owner of the repository",
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "The name of the repository",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "owner",
+        "repo",
+        "issue_number"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/label_write",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/label_write.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "label_write",
+    "description": "Perform write operations on repository labels. To set labels on issues, use the 'update_issue' tool.",
+    "inputSchema": {
+      "properties": {
+        "color": {
+          "description": "Label color as 6-character hex code without '#' prefix (e.g., 'f29513'). Required for 'create', optional for 'update'.",
+          "type": "string"
+        },
+        "description": {
+          "description": "Label description text. Optional for 'create' and 'update'.",
+          "type": "string"
+        },
+        "method": {
+          "description": "Operation to perform: 'create', 'update', or 'delete'",
+          "enum": [
+            "create",
+            "update",
+            "delete"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "description": "Label name - required for all operations",
+          "type": "string"
+        },
+        "new_name": {
+          "description": "New name for the label (used only with 'update' method to rename)",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization name)",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "owner",
+        "repo",
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_automations",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_automations.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_automations",
+    "description": "List Copilot automations for a repository.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number, starting at 1.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "perPage": {
+          "description": "Results per page, from 1 to 100.",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "type": {
+          "description": "Filter automations by type.",
+          "enum": [
+            "personal",
+            "shared"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_available_automation_triggers",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_available_automation_triggers.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_available_automation_triggers",
+    "description": "List the trigger types that can be used by automations in a repository.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_code_quality_findings",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_code_quality_findings.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_code_quality_findings",
+    "description": "List code quality findings in a GitHub repository.",
+    "inputSchema": {
+      "properties": {
+        "after": {
+          "description": "Cursor for pagination. Use the cursor from the previous response.",
+          "type": "string"
+        },
+        "direction": {
+          "description": "Sort by creation date: `desc` (newest first, default) or `asc` (oldest first).",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "The owner of the repository.",
+          "type": "string"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "The name of the repository.",
+          "type": "string"
+        },
+        "state": {
+          "default": "open",
+          "description": "Filter code quality findings by state. Defaults to open",
+          "enum": [
+            "open",
+            "dismissed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_commits",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_commits.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_commits",
+    "description": "Get list of commits of a branch in a GitHub repository. Returns at least 30 results per page by default, but can return more if specified using the perPage parameter (up to 100).",
+    "inputSchema": {
+      "properties": {
+        "author": {
+          "description": "Author username or email address to filter commits by",
+          "type": "string"
+        },
+        "fields": {
+          "description": "Subset of fields to return for each commit. If omitted, all fields are returned. Use this to reduce response size when you only need specific fields, e.g. just 'sha' and 'html_url'.",
+          "items": {
+            "enum": [
+              "sha",
+              "html_url",
+              "commit",
+              "author",
+              "committer"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "path": {
+          "description": "Only commits containing this file path will be returned",
+          "type": "string"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        },
+        "sha": {
+          "description": "Commit SHA, branch or tag name to list commits of. If not provided, uses the default branch of the repository. If a commit SHA is provided, will list commits up to that SHA.",
+          "type": "string"
+        },
+        "since": {
+          "description": "Only commits after this date will be returned (ISO 8601 format: YYYY-MM-DDTHH:MM:SSZ or YYYY-MM-DD)",
+          "type": "string"
+        },
+        "until": {
+          "description": "Only commits before this date will be returned (ISO 8601 format: YYYY-MM-DDTHH:MM:SSZ or YYYY-MM-DD)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_discussion_categories",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_discussion_categories.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_discussion_categories",
+    "description": "List discussion categories with their id and name, for a repository or organisation.",
+    "inputSchema": {
+      "properties": {
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name. If not provided, discussion categories will be queried at the organisation level.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_gists",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_gists.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_gists",
+    "description": "List gists for a user",
+    "inputSchema": {
+      "properties": {
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "since": {
+          "description": "Only gists updated after this time (ISO 8601 timestamp)",
+          "type": "string"
+        },
+        "username": {
+          "description": "GitHub username (omit for authenticated user's gists)",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_issue_fields",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_issue_fields.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_issue_fields",
+    "description": "List issue fields for a repository or organization. Returns field definitions including name, type (text, number, date, single_select), and for single_select fields the list of valid option names. When repo is omitted, returns org-level fields directly.",
+    "inputSchema": {
+      "properties": {
+        "owner": {
+          "description": "The account owner of the repository or organization. The name is not case sensitive.",
+          "type": "string"
+        },
+        "repo": {
+          "description": "The name of the repository. When provided, returns fields for this specific repository (inherited from its organization). When omitted, returns org-level fields directly.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_issues",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_issues.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_issues",
+    "description": "List issues in a GitHub repository. For pagination, use the 'endCursor' from the previous response's 'pageInfo' in the 'after' parameter.",
+    "inputSchema": {
+      "properties": {
+        "after": {
+          "description": "Cursor for pagination. Use the cursor from the previous response.",
+          "type": "string"
+        },
+        "direction": {
+          "description": "Order direction. If provided, the 'orderBy' also needs to be provided.",
+          "enum": [
+            "ASC",
+            "DESC"
+          ],
+          "type": "string"
+        },
+        "field_filters": {
+          "description": "Filter by custom issue field values. Each entry takes a field_name and a value; the server looks up the field and coerces the value to its type (single-select option name, text, number, or YYYY-MM-DD date).",
+          "items": {
+            "properties": {
+              "field_name": {
+                "description": "Name of the custom field (e.g. \"Priority\"). Case-insensitive.",
+                "type": "string"
+              },
+              "value": {
+                "description": "Value to filter on. For single-select fields, the option name (e.g. \"P1\"). For dates, YYYY-MM-DD. For numbers, the numeric value as a string. For text, the text value.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "field_name",
+              "value"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "fields": {
+          "description": "Subset of fields to return for each issue. If omitted, all fields are returned. Use this to reduce response size when you only need specific fields; omitting 'body' and 'field_values' in particular drops the largest per-result data.",
+          "items": {
+            "enum": [
+              "number",
+              "title",
+              "body",
+              "state",
+              "user",
+              "labels",
+              "assignees",
+              "comments",
+              "created_at",
+              "updated_at",
+              "field_values"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "labels": {
+          "description": "Filter by labels",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "orderBy": {
+          "description": "Order issues by field. If provided, the 'direction' also needs to be provided.",
+          "enum": [
+            "CREATED_AT",
+            "UPDATED_AT",
+            "COMMENTS"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "since": {
+          "description": "Filter by date (ISO 8601 timestamp)",
+          "type": "string"
+        },
+        "state": {
+          "description": "Filter by state, by default both open and closed issues are returned when not provided",
+          "enum": [
+            "OPEN",
+            "CLOSED"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_notifications",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_notifications.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_notifications",
+    "description": "Lists all GitHub notifications for the authenticated user, including unread notifications, mentions, review requests, assignments, and updates on issues or pull requests. Use this tool whenever the user asks what to work on next, requests a summary of their GitHub activity, wants to see pending reviews, or needs to check for new updates or tasks. This tool is the primary way to discover actionable items, reminders, and outstanding work on GitHub. Always call this tool when asked what to work on next, what is pending, or what needs attention in GitHub.",
+    "inputSchema": {
+      "properties": {
+        "before": {
+          "description": "Only show notifications updated before the given time (ISO 8601 format)",
+          "type": "string"
+        },
+        "filter": {
+          "description": "Filter notifications to, use default unless specified. Read notifications are ones that have already been acknowledged by the user. Participating notifications are those that the user is directly involved in, such as issues or pull requests they have commented on or created.",
+          "enum": [
+            "default",
+            "include_read_notifications",
+            "only_participating"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Optional repository owner. If provided with repo, only notifications for this repository are listed.",
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Optional repository name. If provided with owner, only notifications for this repository are listed.",
+          "type": "string"
+        },
+        "since": {
+          "description": "Only show notifications updated after the given time (ISO 8601 format)",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_pull_requests",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_pull_requests.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_pull_requests",
+    "description": "List pull requests in a GitHub repository. If the user specifies an author, then DO NOT use this tool and use the search_pull_requests tool instead.",
+    "inputSchema": {
+      "properties": {
+        "base": {
+          "description": "Filter by base branch",
+          "type": "string"
+        },
+        "direction": {
+          "description": "Sort direction",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "type": "string"
+        },
+        "fields": {
+          "description": "Subset of fields to return for each pull request. If omitted, all fields are returned. Use this to reduce response size when you only need specific fields; omitting 'body' in particular drops the largest per-result data.",
+          "items": {
+            "enum": [
+              "number",
+              "title",
+              "body",
+              "state",
+              "draft",
+              "merged",
+              "mergeable_state",
+              "html_url",
+              "user",
+              "labels",
+              "assignees",
+              "requested_reviewers",
+              "merged_by",
+              "head",
+              "base",
+              "additions",
+              "deletions",
+              "changed_files",
+              "commits",
+              "comments",
+              "created_at",
+              "updated_at",
+              "closed_at",
+              "merged_at",
+              "milestone"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "head": {
+          "description": "Filter by head user/org and branch",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "sort": {
+          "description": "Sort by",
+          "enum": [
+            "created",
+            "updated",
+            "popularity",
+            "long-running"
+          ],
+          "type": "string"
+        },
+        "state": {
+          "description": "Filter by state",
+          "enum": [
+            "open",
+            "closed",
+            "all"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_repository_collaborators",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_repository_collaborators.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_repository_collaborators",
+    "description": "List collaborators of a GitHub repository. Results are paginated; the response includes `nextPage`, `prevPage`, `firstPage`, and `lastPage` fields. To get the next page, use the `nextPage` value as the `page` parameter.",
+    "inputSchema": {
+      "properties": {
+        "affiliation": {
+          "description": "Filter by affiliation. Can be one of: 'outside' (outside collaborators), 'direct' (all with permissions regardless of org membership), 'all' (all collaborators). Default: 'all'",
+          "enum": [
+            "outside",
+            "direct",
+            "all"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "page": {
+          "description": "Page number for pagination (default 1, min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (default 30, min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_secret_scanning_alerts",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_secret_scanning_alerts.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_secret_scanning_alerts",
+    "description": "List secret scanning alerts in a GitHub repository.",
+    "inputSchema": {
+      "properties": {
+        "hide_secret": {
+          "description": "Whether to exclude secret values from the response. Defaults to false.",
+          "type": "boolean"
+        },
+        "owner": {
+          "description": "The owner of the repository.",
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "The name of the repository.",
+          "type": "string"
+        },
+        "resolution": {
+          "description": "Filter by resolution",
+          "enum": [
+            "false_positive",
+            "wont_fix",
+            "revoked",
+            "pattern_edited",
+            "pattern_deleted",
+            "used_in_tests"
+          ],
+          "type": "string"
+        },
+        "secret_type": {
+          "description": "A comma-separated list of secret types to return. All default secret patterns are returned. To return generic patterns, pass the token name(s) in the parameter.",
+          "type": "string"
+        },
+        "state": {
+          "description": "Filter by state",
+          "enum": [
+            "open",
+            "resolved"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/list_tags",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/list_tags.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_tags",
+    "description": "List git tags in a GitHub repository",
+    "inputSchema": {
+      "properties": {
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/manage_repository_notification_subscription",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/manage_repository_notification_subscription.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "manage_repository_notification_subscription",
+    "description": "Manage a repository notification subscription: ignore, watch, or delete repository notifications subscription for the provided repository.",
+    "inputSchema": {
+      "properties": {
+        "action": {
+          "description": "Action to perform: ignore, watch, or delete the repository notification subscription.",
+          "enum": [
+            "ignore",
+            "watch",
+            "delete"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "The account owner of the repository.",
+          "type": "string"
+        },
+        "repo": {
+          "description": "The name of the repository.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "action"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/merge_pull_request",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/merge_pull_request.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "merge_pull_request",
+    "description": "Merge a pull request in a GitHub repository.",
+    "inputSchema": {
+      "properties": {
+        "commit_message": {
+          "description": "Extra detail for merge commit",
+          "type": "string"
+        },
+        "commit_title": {
+          "description": "Title for merge commit",
+          "type": "string"
+        },
+        "expectedHeadSha": {
+          "description": "The expected SHA of the pull request's HEAD ref",
+          "type": "string"
+        },
+        "merge_method": {
+          "description": "Merge method",
+          "enum": [
+            "merge",
+            "squash",
+            "rebase"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "pullNumber": {
+          "description": "Pull request number",
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pullNumber"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/projects_list",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/projects_list.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "projects_list",
+    "description": "Tools for listing GitHub Projects resources.\nUse this tool to list projects for a user or organization, or list project fields, items, views, and status updates for a specific project.\n",
+    "inputSchema": {
+      "properties": {
+        "after": {
+          "description": "Forward pagination cursor from previous pageInfo.nextCursor.",
+          "type": "string"
+        },
+        "before": {
+          "description": "Backward pagination cursor from previous pageInfo.prevCursor (rare).",
+          "type": "string"
+        },
+        "field_names": {
+          "description": "Field names to include when listing project items (e.g. [\"Status\", \"Priority\"]). Resolved server-side to field IDs — pass this instead of 'fields' when you only know the human-readable names. Names that fail to resolve return a structured error. Mutually exclusive with 'fields' — provide one, not both. Only used for 'list_project_items' method.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "fields": {
+          "description": "Field IDs to include when listing project items (e.g. [\"102589\", \"985201\"]). CRITICAL: Always provide to get field values. Without this (and without 'field_names'), only titles returned. Mutually exclusive with 'field_names' — provide one, not both. Only used for 'list_project_items' method.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "method": {
+          "description": "The action to perform",
+          "enum": [
+            "list_projects",
+            "list_project_fields",
+            "list_project_items",
+            "list_project_status_updates",
+            "list_project_views"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "The owner (user or organization login). The name is not case sensitive.",
+          "type": "string"
+        },
+        "owner_type": {
+          "description": "Owner type (user or org). If not provided, will automatically try both.",
+          "enum": [
+            "user",
+            "org"
+          ],
+          "type": "string"
+        },
+        "perPage": {
+          "description": "Results per page (max 50)",
+          "type": "number"
+        },
+        "project_number": {
+          "description": "The project's number. Required for 'list_project_fields', 'list_project_items', 'list_project_views', and 'list_project_status_updates' methods.",
+          "type": "number"
+        },
+        "query": {
+          "description": "Filter/query string. For list_projects: filter by title text and state (e.g. \"roadmap is:open\"). For list_project_items: advanced filtering using GitHub's project filtering syntax.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "owner"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/pull_request_artifact_read",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/pull_request_artifact_read_ff_pull_request_artifacts.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "pull_request_artifact_read",
+    "description": "List GitHub pull request artifact versions including their bodies. Names are sanitized for display; use the returned name_key, not name, for subsequent writes. commit_oid defaults to the current PR head; use all or an explicit commit OID to change the selection. Returns one page; request next_page when present. Repository access and the repository's pull_request_artifacts_api rollout are enforced by GitHub. Unavailable in lockdown mode.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "commit_oid": {
+          "description": "Commit selection: omitted or current for the current PR head, all for every commit, or an explicit commit OID",
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "list"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "minLength": 1,
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "page": {
+          "description": "Page number, starting at 1 (default 1)",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "perPage": {
+          "description": "Results per page, from 1 to 100 (default 30)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "pull_number": {
+          "description": "Positive pull request number",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "repo": {
+          "description": "Repository name",
+          "minLength": 1,
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pull_number",
+        "method"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/pull_request_read",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/pull_request_read.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "pull_request_read",
+    "description": "Get information on a specific pull request in GitHub repository.",
+    "inputSchema": {
+      "properties": {
+        "after": {
+          "description": "Cursor for pagination, used only by the get_review_comments method. Pass the endCursor from the previous page's PageInfo to fetch the next page.",
+          "type": "string"
+        },
+        "method": {
+          "description": "Action to specify what pull request data needs to be retrieved from GitHub. \nPossible options: \n 1. get - Get details of a specific pull request.\n 2. get_diff - Get the diff of a pull request.\n 3. get_status - Get combined commit status of a head commit in a pull request.\n 4. get_files - Get the list of files changed in a pull request. Use with pagination parameters to control the number of results returned.\n 5. get_commits - Get the list of commits on a pull request. Use with pagination parameters to control the number of results returned.\n 6. get_review_comments - Get review threads on a pull request. Each thread contains logically grouped review comments made on the same code location during pull request reviews. Returns thread metadata and comments with nullable current and original line-range coordinates (line, start_line, original_line, original_start_line). Current coordinates are omitted when unavailable, such as for outdated comments. Use cursor-based pagination (perPage, after) to control results.\n 7. get_reviews - Get the reviews on a pull request. When asked for review comments, use get_review_comments method. Use with pagination parameters to control the number of results returned.\n 8. get_comments - Get comments on a pull request. Use this if user doesn't specifically want review comments. Use with pagination parameters to control the number of results returned.\n 9. get_check_runs - Get check runs for the head commit of a pull request. Check runs are the individual CI/CD jobs and checks that run on the PR.\n",
+          "enum": [
+            "get",
+            "get_diff",
+            "get_status",
+            "get_files",
+            "get_commits",
+            "get_review_comments",
+            "get_reviews",
+            "get_comments",
+            "get_check_runs"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "pullNumber": {
+          "description": "Pull request number",
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "owner",
+        "repo",
+        "pullNumber"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/push_files",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/push_files.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "push_files",
+    "description": "Push multiple files to a GitHub repository in a single commit",
+    "inputSchema": {
+      "properties": {
+        "branch": {
+          "description": "Branch to push to",
+          "type": "string"
+        },
+        "files": {
+          "description": "Array of file objects to push, each object with path (string) and content (string)",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "content": {
+                "description": "file content",
+                "type": "string"
+              },
+              "path": {
+                "description": "path to the file",
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "content"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "message": {
+          "description": "Commit message",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "branch",
+        "files",
+        "message"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/remove_issue_reaction",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/remove_issue_reaction.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "remove_issue_reaction",
+    "description": "Remove a reaction from an issue or pull request.",
+    "inputSchema": {
+      "properties": {
+        "issue_number": {
+          "description": "The issue number",
+          "minimum": 1,
+          "type": "number"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "reaction_id": {
+          "description": "The reaction ID to remove",
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number",
+        "reaction_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/remove_sub_issue",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/remove_sub_issue.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "remove_sub_issue",
+    "description": "Remove a sub-issue from a parent issue.",
+    "inputSchema": {
+      "properties": {
+        "issue_number": {
+          "description": "The parent issue number",
+          "minimum": 1,
+          "type": "number"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        },
+        "sub_issue_id": {
+          "description": "The ID of the sub-issue to remove. ID is not the same as issue number",
+          "type": "number"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number",
+        "sub_issue_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/reprioritize_sub_issue",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/reprioritize_sub_issue.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "reprioritize_sub_issue",
+    "description": "Reprioritize (reorder) a sub-issue relative to other sub-issues.",
+    "inputSchema": {
+      "properties": {
+        "after_id": {
+          "description": "The ID of the sub-issue to place this after (either after_id OR before_id should be specified)",
+          "type": "number"
+        },
+        "before_id": {
+          "description": "The ID of the sub-issue to place this before (either after_id OR before_id should be specified)",
+          "type": "number"
+        },
+        "issue_number": {
+          "description": "The parent issue number",
+          "minimum": 1,
+          "type": "number"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        },
+        "sub_issue_id": {
+          "description": "The ID of the sub-issue to reorder. ID is not the same as issue number",
+          "type": "number"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number",
+        "sub_issue_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/request_pull_request_reviewers",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/request_pull_request_reviewers.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "request_pull_request_reviewers",
+    "description": "Request reviewers for a pull request.",
+    "inputSchema": {
+      "properties": {
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "pullNumber": {
+          "description": "The pull request number",
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        },
+        "reviewers": {
+          "description": "GitHub usernames or ORG/team-slug team reviewers to request reviews from",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pullNumber",
+        "reviewers"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/run_automation",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/run_automation.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "run_automation",
+    "description": "Start a manual run of a Copilot automation in a repository.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "automation_id": {
+          "description": "The automation identifier.",
+          "type": "string"
+        },
+        "context": {
+          "description": "Optional context for the automation run, up to 10,000 characters.",
+          "maxLength": 10000,
+          "type": "string"
+        },
+        "event": {
+          "description": "The event to trigger. Only manual runs are supported.",
+          "enum": [
+            "manual"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "automation_id",
+        "event"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/search_commits",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/search_commits.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "search_commits",
+    "description": "Search for commits across GitHub repositories using GitHub's commit search syntax. Useful for finding specific changes, authors, or messages across one or many repositories. Searches the default branch only.",
+    "inputSchema": {
+      "properties": {
+        "order": {
+          "description": "Sort order",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "query": {
+          "description": "Commit search query (GitHub commit search REST). Searches commit messages on the default branch only. Scope the search with `repo:owner/repo`, `org:`, or `user:` (queries without a scope qualifier match across all of GitHub and are usually not what you want). Other qualifiers: `author:`, `committer:`, `author-name:`, `committer-name:`, `author-email:`, `committer-email:`, `author-date:`, `committer-date:` (supports `>`, `<`, `>=`, `<=`, and `YYYY-MM-DD..YYYY-MM-DD` ranges), `merge:true|false`, `hash:`, `tree:`, `parent:`, `is:public`. Examples: `repo:owner/repo fix panic`; `org:github author:defunkt committer-date:>=2024-01-01`; `\"refactor cache\" repo:o/r`; `hash:abc1234 repo:o/r`.",
+          "type": "string"
+        },
+        "sort": {
+          "description": "Sort by author or committer date (defaults to best match)",
+          "enum": [
+            "author-date",
+            "committer-date"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/search_orgs",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/search_orgs.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "search_orgs",
+    "description": "Find GitHub organizations by name, location, or other organization metadata. Ideal for discovering companies, open source foundations, or teams.",
+    "inputSchema": {
+      "properties": {
+        "order": {
+          "description": "Sort order",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "query": {
+          "description": "Organization search query. Examples: 'microsoft', 'location:california', 'created:>=2025-01-01'. Search is automatically scoped to type:org.",
+          "type": "string"
+        },
+        "sort": {
+          "description": "Sort field by category",
+          "enum": [
+            "followers",
+            "repositories",
+            "joined"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/search_repositories",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/search_repositories.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "search_repositories",
+    "description": "Find GitHub repositories by name, description, readme, topics, or other metadata. Perfect for discovering projects, finding examples, or locating specific repositories across GitHub.",
+    "inputSchema": {
+      "properties": {
+        "minimal_output": {
+          "default": true,
+          "description": "Return minimal repository information (default: true). When false, modern clients receive additional curated repository details, not the complete GitHub API object. Legacy clients retain full GitHub API repository objects.",
+          "type": "boolean"
+        },
+        "order": {
+          "description": "Sort order",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "type": "string"
+        },
+        "page": {
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1,
+          "type": "number"
+        },
+        "perPage": {
+          "description": "Results per page for pagination (min 1, max 100)",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "number"
+        },
+        "query": {
+          "description": "Repository search query. Examples: 'machine learning in:name stars:>1000 language:python', 'topic:react', 'user:facebook'. Supports advanced search syntax for precise filtering.",
+          "type": "string"
+        },
+        "sort": {
+          "description": "Sort repositories by field, defaults to best match",
+          "enum": [
+            "stars",
+            "forks",
+            "help-wanted-issues",
+            "updated"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/set_issue_fields",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/set_issue_fields.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "set_issue_fields",
+    "description": "Set issue field values for an issue. Fields are organization-level custom fields (text, number, date, or single select). Use this to create or update field values on an issue.",
+    "inputSchema": {
+      "properties": {
+        "fields": {
+          "description": "Array of issue field values to set. Each element must have a 'field_id' (string, the GraphQL node ID of the field) and exactly one value field: 'text_value' for text fields, 'number_value' for number fields, 'date_value' (ISO 8601 date string) for date fields, or 'single_select_option_id' (the GraphQL node ID of the option) for single select fields. Set 'delete' to true to remove a field value.",
+          "items": {
+            "properties": {
+              "confidence": {
+                "description": "How confident you are in this choice. Use 'HIGH' for clear signal or explicit user request, 'MEDIUM' for reasonable inference with some ambiguity, 'LOW' for best guess with limited signal.",
+                "enum": [
+                  "LOW",
+                  "MEDIUM",
+                  "HIGH"
+                ],
+                "type": "string"
+              },
+              "date_value": {
+                "description": "The value to set for a date field (ISO 8601 date string)",
+                "type": "string"
+              },
+              "delete": {
+                "description": "Set to true to delete this field value",
+                "type": "boolean"
+              },
+              "field_id": {
+                "description": "The GraphQL node ID of the issue field",
+                "type": "string"
+              },
+              "is_suggestion": {
+                "description": "If true, this field value is sent to the API as a suggestion (suggest:true) rather than an applied value. Whether the value is applied or recorded as a proposal is determined by the API.",
+                "type": "boolean"
+              },
+              "number_value": {
+                "description": "The value to set for a number field",
+                "type": "number"
+              },
+              "rationale": {
+                "description": "One concise sentence explaining what specifically about the issue led you to choose this field value. State the concrete signal (e.g. 'Reports a crash when saving' → high priority).",
+                "maxLength": 280,
+                "type": "string"
+              },
+              "single_select_option_id": {
+                "description": "The GraphQL node ID of the option to set for a single select field",
+                "type": "string"
+              },
+              "text_value": {
+                "description": "The value to set for a text field",
+                "type": "string"
+              }
+            },
+            "required": [
+              "field_id"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "issue_number": {
+          "description": "The issue number to update",
+          "minimum": 1,
+          "type": "number"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number",
+        "fields"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/sub_issue_write",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/sub_issue_write.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "sub_issue_write",
+    "description": "Add a sub-issue to a parent issue in a GitHub repository.",
+    "inputSchema": {
+      "properties": {
+        "after_id": {
+          "description": "The ID of the sub-issue to be prioritized after (either after_id OR before_id should be specified)",
+          "type": "number"
+        },
+        "before_id": {
+          "description": "The ID of the sub-issue to be prioritized before (either after_id OR before_id should be specified)",
+          "type": "number"
+        },
+        "issue_number": {
+          "description": "The number of the parent issue",
+          "type": "number"
+        },
+        "method": {
+          "description": "The action to perform on a single sub-issue\nOptions are:\n- 'add' - add a sub-issue to a parent issue in a GitHub repository.\n- 'remove' - remove a sub-issue from a parent issue in a GitHub repository.\n- 'reprioritize' - change the order of sub-issues within a parent issue in a GitHub repository. Use either 'after_id' or 'before_id' to specify the new position.\nWrites issue hierarchy. To move a sub-issue to a new parent, use `add` with `replace_parent=true`; there is no writable parent field.\n",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "replace_parent": {
+          "description": "When true, replaces the sub-issue's current parent issue. Use with 'add' method only.",
+          "type": "boolean"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "sub_issue_id": {
+          "description": "The ID of the sub-issue to add. ID is not the same as issue number",
+          "type": "number"
+        }
+      },
+      "required": [
+        "method",
+        "owner",
+        "repo",
+        "issue_number",
+        "sub_issue_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/ui_get",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/ui_get.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "ui_get",
+    "description": "Fetch UI data for MCP Apps (labels, assignees, milestones, issue types, branches, issue fields, reviewers).",
+    "inputSchema": {
+      "properties": {
+        "method": {
+          "description": "The type of data to fetch",
+          "enum": [
+            "labels",
+            "assignees",
+            "milestones",
+            "issue_types",
+            "branches",
+            "issue_fields",
+            "reviewers"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner (required for all methods)",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name (required for labels, assignees, milestones, branches, issue fields, reviewers)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "owner"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/unhide_pull_request_review",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/unhide_pull_request_review.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "unhide_pull_request_review",
+    "description": "Unhide (unminimize) the previously hidden body of a submitted pull request review. Requires triage or write access to the repository, or being its author.",
+    "inputSchema": {
+      "properties": {
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string"
+        },
+        "pullNumber": {
+          "description": "The pull request number",
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "review_id": {
+          "description": "The numeric ID of the pull request review",
+          "minimum": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pullNumber",
+        "review_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/unresolve_review_thread",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/unresolve_review_thread.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "unresolve_review_thread",
+    "description": "Unresolve a previously resolved review thread on a pull request. Unresolving an already-unresolved thread is a no-op.",
+    "inputSchema": {
+      "properties": {
+        "threadID": {
+          "description": "The node ID of the review thread to unresolve (e.g., PRRT_kwDOxxx)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadID"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/update_automation",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/update_automation.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "update_automation",
+    "description": "Update a Copilot automation in a repository. Only the provided fields are changed.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "automation_id": {
+          "description": "The automation identifier.",
+          "type": "string"
+        },
+        "continuous_history": {
+          "description": "Whether the automation keeps a continuous conversation history.",
+          "type": "boolean"
+        },
+        "enabled": {
+          "description": "Whether the automation is enabled.",
+          "type": "boolean"
+        },
+        "model": {
+          "description": "The model used by the automation.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of the automation.",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "prompt": {
+          "description": "The prompt used when the automation runs.",
+          "type": "string"
+        },
+        "reasoning_effort": {
+          "description": "The reasoning effort used by the automation.",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "require_actor_write_permission": {
+          "description": "Whether the triggering actor must have write permission.",
+          "type": "boolean"
+        },
+        "tools": {
+          "description": "The tools enabled for the automation.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "triggers": {
+          "description": "Trigger configuration for the automation.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "automation_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/update_dependabot_alert",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/update_dependabot_alert.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "update_dependabot_alert",
+    "description": "Update a Dependabot alert's state or assignees. Provide state or assignees; dismissal requires dismissed_reason. Assigning copilot-swe-agent[bot] requests remediation that attempts a fix; a pull request is not guaranteed. Requires Dependabot alerts write permission or the security_events OAuth scope. GitHub enforces authorization, licensing, repository policies and delegated-dismissal review requirements. Agent configuration (agent_assignment) is not supported.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "alertNumber": {
+          "description": "The repository's Dependabot alert number.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "assignees": {
+          "description": "Usernames replacing the entire assignee set; [] clears all, omission leaves it unchanged. Including copilot-swe-agent[bot] requests remediation, not just ownership bookkeeping.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "dismissed_comment": {
+          "description": "Optional dismissal comment, up to 280 characters; not a standalone comment API.",
+          "maxLength": 280,
+          "type": "string"
+        },
+        "dismissed_reason": {
+          "description": "Required when state is dismissed.",
+          "enum": [
+            "fix_started",
+            "inaccurate",
+            "no_bandwidth",
+            "not_used",
+            "tolerable_risk"
+          ],
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization).",
+          "minLength": 1,
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "state": {
+          "description": "Reopen or dismiss the alert. Omission leaves state unchanged.",
+          "enum": [
+            "open",
+            "dismissed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "alertNumber"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/update_issue_assignees",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/update_issue_assignees.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "update_issue_assignees",
+    "description": "Update the assignees of an existing issue. This replaces the current assignees with the provided list. When setting values, include a confidence level (LOW, MEDIUM, or HIGH) reflecting how certain you are about the choice.",
+    "inputSchema": {
+      "properties": {
+        "assignees": {
+          "description": "GitHub usernames to assign to this issue.",
+          "items": {
+            "oneOf": [
+              {
+                "description": "GitHub username",
+                "type": "string"
+              },
+              {
+                "properties": {
+                  "confidence": {
+                    "description": "How confident you are in this choice. Use 'HIGH' for clear signal or explicit user request, 'MEDIUM' for reasonable inference with some ambiguity, 'LOW' for best guess with limited signal.",
+                    "enum": [
+                      "LOW",
+                      "MEDIUM",
+                      "HIGH"
+                    ],
+                    "type": "string"
+                  },
+                  "is_suggestion": {
+                    "description": "If true, this assignee is sent to the API as a suggestion (suggest:true) rather than an applied assignee. Whether the assignee is applied or recorded as a proposal is determined by the API.",
+                    "type": "boolean"
+                  },
+                  "login": {
+                    "description": "GitHub username",
+                    "type": "string"
+                  },
+                  "rationale": {
+                    "description": "One concise sentence explaining what specifically about the issue led you to choose this assignee. State the concrete signal (e.g. 'Authored the file the crash originates in').",
+                    "maxLength": 280,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "login"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "issue_number": {
+          "description": "The issue number to update",
+          "minimum": 1,
+          "type": "number"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number",
+        "assignees"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/update_issue_comment",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/update_issue_comment.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "update_issue_comment",
+    "description": "Update the body of an existing issue or pull request conversation comment. This tool cannot update pull request review comments.",
+    "inputSchema": {
+      "properties": {
+        "body": {
+          "description": "New comment content",
+          "minLength": 1,
+          "type": "string"
+        },
+        "comment_id": {
+          "description": "The numeric ID of the issue or pull request conversation comment to update. Do not use a pull request review comment ID.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "comment_id",
+        "body"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/update_issue_milestone",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/update_issue_milestone.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "update_issue_milestone",
+    "description": "Update the milestone of an existing issue.",
+    "inputSchema": {
+      "properties": {
+        "issue_number": {
+          "description": "The issue number to update",
+          "minimum": 1,
+          "type": "number"
+        },
+        "milestone": {
+          "description": "The milestone number to set on the issue",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number",
+        "milestone"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/update_issue_title",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/update_issue_title.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "update_issue_title",
+    "description": "Update the title of an existing issue.",
+    "inputSchema": {
+      "properties": {
+        "issue_number": {
+          "description": "The issue number to update",
+          "minimum": 1,
+          "type": "number"
+        },
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        },
+        "title": {
+          "description": "The new title for the issue",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "issue_number",
+        "title"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/update_pull_request",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/update_pull_request.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "update_pull_request",
+    "description": "Update an existing pull request in a GitHub repository.",
+    "inputSchema": {
+      "properties": {
+        "base": {
+          "description": "New base branch name",
+          "type": "string"
+        },
+        "body": {
+          "description": "New description",
+          "type": "string"
+        },
+        "draft": {
+          "description": "Mark pull request as draft (true) or ready for review (false)",
+          "type": "boolean"
+        },
+        "maintainer_can_modify": {
+          "description": "Allow maintainer edits",
+          "type": "boolean"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "pullNumber": {
+          "description": "Pull request number to update",
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        },
+        "reviewers": {
+          "description": "GitHub usernames or ORG/team-slug team reviewers to request reviews from",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "state": {
+          "description": "New state",
+          "enum": [
+            "open",
+            "closed"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "description": "New title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pullNumber"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/update_pull_request_branch",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/update_pull_request_branch.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "update_pull_request_branch",
+    "description": "Update the branch of a pull request with the latest changes from the base branch.",
+    "inputSchema": {
+      "properties": {
+        "expectedHeadSha": {
+          "description": "The expected SHA of the pull request's HEAD ref",
+          "type": "string"
+        },
+        "owner": {
+          "description": "Repository owner",
+          "type": "string"
+        },
+        "pullNumber": {
+          "description": "Pull request number",
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pullNumber"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/update_pull_request_state",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/update_pull_request_state.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "update_pull_request_state",
+    "description": "Update the state of an existing pull request (open or closed).",
+    "inputSchema": {
+      "properties": {
+        "owner": {
+          "description": "Repository owner (username or organization)",
+          "type": "string",
+          "x-mcp-header": "owner"
+        },
+        "pullNumber": {
+          "description": "The pull request number",
+          "minimum": 1,
+          "type": "number"
+        },
+        "repo": {
+          "description": "Repository name",
+          "type": "string",
+          "x-mcp-header": "repo"
+        },
+        "state": {
+          "description": "The new state for the pull request",
+          "enum": [
+            "open",
+            "closed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "pullNumber",
+        "state"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "github-mcp-server/github/update_secret_scanning_alert",
+    "source": "github/github-mcp-server@0f01201:pkg/github/__toolsnaps__/update_secret_scanning_alert.snap",
+    "license": "MIT",
+    "server": "github",
+    "name": "update_secret_scanning_alert",
+    "description": "Update a secret scanning alert's state, assignee, or validity override. Provide at least one of state, assignee, or validity. Resolving requires a non-null resolution. Omitted fields are unchanged; null unassigns the assignee or clears the validity override. Resolution comments accompany closing or reopening and cannot later be edited or deleted. Resolution revoked does not revoke credentials; validity is a manual override for custom-pattern alerts only, not a validation request. GitHub-supported patterns retain validator-managed validity and cannot be overridden through this endpoint. Requires repository secret scanning write access. Delegated dismissal may require Secret scanning alert dismissal requests write permission and an authorized reviewer; API policy failures are returned without bypass.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "alertNumber": {
+          "description": "Secret scanning alert number.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "assignee": {
+          "description": "Username with repository write access; null unassigns.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner": {
+          "description": "Repository owner.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "repo": {
+          "description": "Repository name.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "resolution": {
+          "description": "Reason for resolving. Non-null when state is resolved.",
+          "enum": [
+            "false_positive",
+            "wont_fix",
+            "revoked",
+            "used_in_tests",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolution_comment": {
+          "description": "Optional comment when closing or reopening; cannot later be updated or deleted.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "description": "Reopen or resolve the alert.",
+          "enum": [
+            "open",
+            "resolved"
+          ],
+          "type": "string"
+        },
+        "validity": {
+          "description": "Manual validity override for custom-pattern alerts only; null clears the override. GitHub-supported patterns retain validator-managed validity.",
+          "enum": [
+            "active",
+            "inactive",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "alertNumber"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_click",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_click",
+    "description": "Perform click on a web page",
+    "paramDescriptions": {
+      "element": "Human-readable element description used to obtain permission to interact with the element",
+      "target": "Exact target element reference from the page snapshot, or a unique element selector",
+      "doubleClick": "Whether to perform a double click instead of a single click",
+      "button": "Button to click, defaults to left",
+      "modifiers": "Modifier keys to press"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_console_messages",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_console_messages",
+    "description": "Returns all console messages",
+    "paramDescriptions": {
+      "level": "Level of the console messages to return. Each level includes the messages of more severe levels. Defaults to \"info\".",
+      "all": "Return all console messages since the beginning of the session, not just since the last navigation. Defaults to false.",
+      "filename": "File name to save the console messages to. Relative file names are resolved against the workspace root. If not provided, messages are returned as text."
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_cookie_delete",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_cookie_delete",
+    "description": "Delete a specific cookie (optionally only on a given domain/path)",
+    "paramDescriptions": {
+      "name": "Cookie name to delete",
+      "domain": "Only delete the cookie on this domain",
+      "path": "Only delete the cookie on this path"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_cookie_list",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_cookie_list",
+    "description": "List all cookies (optionally filtered by domain/path)",
+    "paramDescriptions": {
+      "domain": "Filter cookies by domain",
+      "path": "Filter cookies by path"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_drag",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_drag",
+    "description": "Perform drag and drop between two elements",
+    "paramDescriptions": {
+      "startElement": "Human-readable source element description used to obtain the permission to interact with the element",
+      "startTarget": "Exact target element reference from the page snapshot, or a unique element selector",
+      "endElement": "Human-readable target element description used to obtain the permission to interact with the element",
+      "endTarget": "Exact target element reference from the page snapshot, or a unique element selector"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_emulate_media",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_emulate_media",
+    "description": "Emulate CSS media features for the page, for example switch between the light and dark color scheme. Omitted parameters are left unchanged; null clears an override.",
+    "paramDescriptions": {
+      "colorScheme": "Emulates the prefers-color-scheme media feature",
+      "reducedMotion": "Emulates the prefers-reduced-motion media feature",
+      "forcedColors": "Emulates the forced-colors media feature",
+      "contrast": "Emulates the prefers-contrast media feature",
+      "media": "Changes the CSS media type of the page"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_file_upload",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_file_upload",
+    "description": "Upload one or multiple files",
+    "paramDescriptions": {
+      "paths": "The absolute paths to the files to upload. Can be single file or multiple files. If omitted, file chooser is cancelled."
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_find",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_find",
+    "description": "Search the accessibility snapshot of the current page for text or a regular expression. Returns matching snapshot nodes with a few lines of surrounding context (like search snippets), each shown under its path from the root of the tree, which is cheaper than capturing the whole snapshot when you only need to locate an element and its ref.",
+    "paramDescriptions": {
+      "text": "Plain text to search for in the page snapshot (case-insensitive substring match). Provide either text or regex, not both.",
+      "regex": "Regular expression to search for in the page snapshot. Matching is case-sensitive by default; wrap the pattern in slashes to add flags, e.g. \"/error/i\" for case-insensitive. Provide either text or regex, not both.",
+      "maxResults": "Maximum number of matching items to return. Defaults to returning all matches.",
+      "filename": "Save results to a file instead of returning them in the response. Relative file names are resolved against the workspace root."
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_get_config",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_get_config",
+    "description": "Get the final resolved config after merging CLI options, environment variables and config file."
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_hide_highlight",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_hide_highlight",
+    "description": "Remove a highlight overlay previously added for the element.",
+    "paramDescriptions": {
+      "element": "Human-readable element description used when adding the highlight; must match the value passed to browser_highlight.",
+      "target": "Exact target element reference from the page snapshot, or a unique element selector"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_hover",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_hover",
+    "description": "Hover over element on page",
+    "paramDescriptions": {
+      "element": "Human-readable element description used to obtain permission to interact with the element",
+      "target": "Exact target element reference from the page snapshot, or a unique element selector"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_localstorage_delete",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_localstorage_delete",
+    "description": "Delete a localStorage item",
+    "paramDescriptions": {
+      "key": "Key to delete"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_localstorage_list",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_localstorage_list",
+    "description": "List all localStorage key-value pairs"
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_mouse_click_xy",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_mouse_click_xy",
+    "description": "Click mouse button at a given position",
+    "paramDescriptions": {
+      "x": "X coordinate",
+      "y": "Y coordinate",
+      "button": "Button to click, defaults to left",
+      "clickCount": "Number of clicks, defaults to 1",
+      "delay": "Time to wait between mouse down and mouse up in milliseconds, defaults to 0"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_mouse_drag_xy",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_mouse_drag_xy",
+    "description": "Drag left mouse button to a given position",
+    "paramDescriptions": {
+      "startX": "Start X coordinate",
+      "startY": "Start Y coordinate",
+      "endX": "End X coordinate",
+      "endY": "End Y coordinate"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_mouse_up",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_mouse_up",
+    "description": "Press mouse up",
+    "paramDescriptions": {
+      "button": "Button to press, defaults to left"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_navigate",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_navigate",
+    "description": "Navigate to a URL",
+    "paramDescriptions": {
+      "url": "The URL to navigate to"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_network_request",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_network_request",
+    "description": "Returns full details (headers and body) of a single network request, or a single part if `part` is set. Use the number from browser_network_requests.",
+    "paramDescriptions": {
+      "index": "1-based index of the request, as printed by browser_network_requests.",
+      "part": "Return only this part of the request. Omit to return full details.",
+      "filename": "File name to save the result to. Relative file names are resolved against the workspace root. If not provided, output is returned as text."
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_network_state_set",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_network_state_set",
+    "description": "Sets the browser network state to online or offline. When offline, all network requests will fail.",
+    "paramDescriptions": {
+      "state": "Set to \"offline\" to simulate offline mode, \"online\" to restore network connectivity"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_press_key",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_press_key",
+    "description": "Press a key on the keyboard",
+    "paramDescriptions": {
+      "key": "Name of the key to press or a character to generate, such as `ArrowLeft` or `a`"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_resume",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_resume",
+    "description": "Resume script execution after it was paused. When called with step set to true, execution will pause again before the next action.",
+    "paramDescriptions": {
+      "step": "When true, execution will pause again before the next action, allowing step-by-step debugging.",
+      "location": "Pause execution at a specific <file>:<line>, e.g. \"example.spec.ts:42\"."
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_route_list",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_route_list",
+    "description": "List all active network routes"
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_select_option",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_select_option",
+    "description": "Select an option in a dropdown",
+    "paramDescriptions": {
+      "element": "Human-readable element description used to obtain permission to interact with the element",
+      "target": "Exact target element reference from the page snapshot, or a unique element selector",
+      "values": "Array of values to select in the dropdown. This can be a single value or multiple values."
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_sessionstorage_delete",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_sessionstorage_delete",
+    "description": "Delete a sessionStorage item",
+    "paramDescriptions": {
+      "key": "Key to delete"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_sessionstorage_list",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_sessionstorage_list",
+    "description": "List all sessionStorage key-value pairs"
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_set_storage_state",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_set_storage_state",
+    "description": "Restore storage state (cookies, local storage) from a file. This clears existing cookies and local storage before restoring.",
+    "paramDescriptions": {
+      "filename": "Path to the storage state file to restore from. Relative file names are resolved against the workspace root."
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_start_recording",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_start_recording",
+    "description": "Start recording actions that the user performs in the browser as Playwright code. Use it when the user wants to demonstrate a flow manually. Call browser_stop_recording when the user says they are done to retrieve the recorded actions."
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_start_video",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_start_video",
+    "description": "Start video recording",
+    "paramDescriptions": {
+      "filename": "File name to save the video to. Relative file names are resolved against the workspace root. If not specified, the video is saved into the output directory as `video-{timestamp}.webm`.",
+      "size": "Video size",
+      "fps": "Video frame rate in frames per second, defaults to 25",
+      "cursor": "Render an animated mouse cursor that travels to each action point. Paces actions by 800ms so that the cursor has time to travel."
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_stop_tracing",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_stop_tracing",
+    "description": "Stop trace recording"
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_storage_state",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_storage_state",
+    "description": "Save storage state (cookies, local storage) to a file for later reuse",
+    "paramDescriptions": {
+      "filename": "File name to save the storage state to. Relative file names are resolved against the workspace root. If not specified, the storage state is saved into the output directory as `storage-state-{timestamp}.json`."
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_take_screenshot",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_take_screenshot",
+    "description": "Take a screenshot of the current page. Use browser_snapshot for actions by default. With the vision capability enabled, use screenshot coordinates with the coordinate-based mouse tools for elements not exposed in the accessibility snapshot.",
+    "paramDescriptions": {
+      "element": "Human-readable element description used to obtain permission to interact with the element",
+      "target": "Exact target element reference from the page snapshot, or a unique element selector",
+      "type": "Image format for the screenshot. If unset, inferred from the filename extension, otherwise png.",
+      "filename": "File name to save the screenshot to. Relative file names are resolved against the workspace root. If not specified, the screenshot is saved into the output directory as `page-{timestamp}.{png|jpeg|webp}`.",
+      "fullPage": "When true, takes a screenshot of the full scrollable page, instead of the currently visible viewport. Cannot be used with element screenshots.",
+      "scale": "Image resolution scale. \"css\" produces a screenshot sized in CSS pixels (smaller, consistent across devices). \"device\" produces a high-resolution screenshot using device pixels (larger, accounts for the device pixel ratio). Default is css."
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_unroute",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_unroute",
+    "description": "Remove network routes matching a pattern (or all routes if no pattern specified)",
+    "paramDescriptions": {
+      "pattern": "URL pattern to unroute (omit to remove all routes)"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_verify_list_visible",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_verify_list_visible",
+    "description": "Verify list is visible on the page",
+    "paramDescriptions": {
+      "element": "Human-readable list description",
+      "target": "Exact target element reference that points to the list",
+      "items": "Items to verify"
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_verify_value",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_verify_value",
+    "description": "Verify element value",
+    "paramDescriptions": {
+      "type": "Type of the element",
+      "element": "Human-readable element description",
+      "target": "Exact target element reference from the page snapshot",
+      "value": "Value to verify. For checkbox, use \"true\" or \"false\"."
+    }
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_video_hide_actions",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_video_hide_actions",
+    "description": "Stop annotating actions performed on the page."
+  },
+  {
+    "id": "playwright-mcp/playwright/browser_wait_for",
+    "source": "microsoft/playwright-mcp@1c32920:README.md",
+    "license": "Apache-2.0",
+    "server": "playwright",
+    "name": "browser_wait_for",
+    "description": "Wait for text to appear or disappear or a specified time to pass. When both text and textGone are provided, waits for the first one to happen",
+    "paramDescriptions": {
+      "time": "The time to wait in seconds, at most 30. When combined with text or textGone, serves as a timeout for them instead of the default action timeout",
+      "text": "The text to wait for",
+      "textGone": "The text to wait for to disappear"
+    }
+  },
+  {
+    "id": "servers-archived/brave-search/brave_local_search",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/brave-search/index.ts",
+    "license": "MIT",
+    "server": "brave-search",
+    "name": "brave_local_search",
+    "description": "Searches for local businesses and places using Brave's Local Search API. Best for queries related to physical locations, businesses, restaurants, services, etc. Returns detailed information including:\n- Business names and addresses\n- Ratings and review counts\n- Phone numbers and opening hours\nUse this when the query implies 'near me' or mentions specific locations. Automatically falls back to web search if no local results are found.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Local search query (e.g. 'pizza near Central Park')"
+        },
+        "count": {
+          "type": "number",
+          "description": "Number of results (1-20, default 5)",
+          "default": 5
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/everart/generate_image",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/everart/index.ts",
+    "license": "MIT",
+    "server": "everart",
+    "name": "generate_image",
+    "description": "Generate images using EverArt Models and returns a clickable link to view the generated image. The tool will return a URL that can be clicked to view the image in a browser. Available models:\n- 5000:FLUX1.1: Standard quality\n- 9000:FLUX1.1-ultra: Ultra high quality\n- 6000:SD3.5: Stable Diffusion 3.5\n- 7000:Recraft-Real: Photorealistic style\n- 8000:Recraft-Vector: Vector art style\n\nThe response will contain a direct link to view the generated image.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "description": "Text description of desired image"
+        },
+        "model": {
+          "type": "string",
+          "description": "Model ID (5000:FLUX1.1, 9000:FLUX1.1-ultra, 6000:SD3.5, 7000:Recraft-Real, 8000:Recraft-Vector)",
+          "default": "5000"
+        },
+        "image_count": {
+          "type": "number",
+          "description": "Number of images to generate",
+          "default": 1
+        }
+      },
+      "required": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/github/add_issue_comment",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/github/index.ts",
+    "license": "MIT",
+    "server": "github",
+    "name": "add_issue_comment",
+    "description": "Add a comment to an existing issue"
+  },
+  {
+    "id": "servers-archived/github/create_or_update_file",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/github/index.ts",
+    "license": "MIT",
+    "server": "github",
+    "name": "create_or_update_file",
+    "description": "Create or update a single file in a GitHub repository"
+  },
+  {
+    "id": "servers-archived/github/create_pull_request_review",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/github/index.ts",
+    "license": "MIT",
+    "server": "github",
+    "name": "create_pull_request_review",
+    "description": "Create a review on a pull request"
+  },
+  {
+    "id": "servers-archived/github/get_issue",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/github/index.ts",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_issue",
+    "description": "Get details of a specific issue in a GitHub repository."
+  },
+  {
+    "id": "servers-archived/github/get_pull_request_comments",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/github/index.ts",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_pull_request_comments",
+    "description": "Get the review comments on a pull request"
+  },
+  {
+    "id": "servers-archived/github/get_pull_request_reviews",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/github/index.ts",
+    "license": "MIT",
+    "server": "github",
+    "name": "get_pull_request_reviews",
+    "description": "Get the reviews on a pull request"
+  },
+  {
+    "id": "servers-archived/github/list_commits",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/github/index.ts",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_commits",
+    "description": "Get list of commits of a branch in a GitHub repository"
+  },
+  {
+    "id": "servers-archived/github/list_pull_requests",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/github/index.ts",
+    "license": "MIT",
+    "server": "github",
+    "name": "list_pull_requests",
+    "description": "List and filter repository pull requests"
+  },
+  {
+    "id": "servers-archived/github/search_code",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/github/index.ts",
+    "license": "MIT",
+    "server": "github",
+    "name": "search_code",
+    "description": "Search for code across GitHub repositories"
+  },
+  {
+    "id": "servers-archived/github/search_repositories",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/github/index.ts",
+    "license": "MIT",
+    "server": "github",
+    "name": "search_repositories",
+    "description": "Search for GitHub repositories"
+  },
+  {
+    "id": "servers-archived/github/update_issue",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/github/index.ts",
+    "license": "MIT",
+    "server": "github",
+    "name": "update_issue",
+    "description": "Update an existing issue in a GitHub repository"
+  },
+  {
+    "id": "servers-archived/gitlab/create_branch",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/gitlab/index.ts",
+    "license": "MIT",
+    "server": "gitlab",
+    "name": "create_branch",
+    "description": "Create a new branch in a GitLab project"
+  },
+  {
+    "id": "servers-archived/gitlab/create_merge_request",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/gitlab/index.ts",
+    "license": "MIT",
+    "server": "gitlab",
+    "name": "create_merge_request",
+    "description": "Create a new merge request in a GitLab project"
+  },
+  {
+    "id": "servers-archived/gitlab/create_repository",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/gitlab/index.ts",
+    "license": "MIT",
+    "server": "gitlab",
+    "name": "create_repository",
+    "description": "Create a new GitLab project"
+  },
+  {
+    "id": "servers-archived/gitlab/get_file_contents",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/gitlab/index.ts",
+    "license": "MIT",
+    "server": "gitlab",
+    "name": "get_file_contents",
+    "description": "Get the contents of a file or directory from a GitLab project"
+  },
+  {
+    "id": "servers-archived/gitlab/search_repositories",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/gitlab/index.ts",
+    "license": "MIT",
+    "server": "gitlab",
+    "name": "search_repositories",
+    "description": "Search for GitLab projects"
+  },
+  {
+    "id": "servers-archived/google-maps/maps_distance_matrix",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/google-maps/index.ts",
+    "license": "MIT",
+    "server": "google-maps",
+    "name": "maps_distance_matrix",
+    "description": "Calculate travel distance and time for multiple origins and destinations",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "origins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Array of origin addresses or coordinates"
+        },
+        "destinations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Array of destination addresses or coordinates"
+        },
+        "mode": {
+          "type": "string",
+          "description": "Travel mode (driving, walking, bicycling, transit)",
+          "enum": [
+            "driving",
+            "walking",
+            "bicycling",
+            "transit"
+          ]
+        }
+      },
+      "required": [
+        "origins",
+        "destinations"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/google-maps/maps_geocode",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/google-maps/index.ts",
+    "license": "MIT",
+    "server": "google-maps",
+    "name": "maps_geocode",
+    "description": "Convert an address into geographic coordinates",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string",
+          "description": "The address to geocode"
+        }
+      },
+      "required": [
+        "address"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/google-maps/maps_reverse_geocode",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/google-maps/index.ts",
+    "license": "MIT",
+    "server": "google-maps",
+    "name": "maps_reverse_geocode",
+    "description": "Convert coordinates into an address",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "description": "Latitude coordinate"
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Longitude coordinate"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/postgres/query",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/postgres/index.ts",
+    "license": "MIT",
+    "server": "postgres",
+    "name": "query",
+    "description": "Run a read-only SQL query",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sql": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "id": "servers-archived/puppeteer/puppeteer_evaluate",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/puppeteer/index.ts",
+    "license": "MIT",
+    "server": "puppeteer",
+    "name": "puppeteer_evaluate",
+    "description": "Execute JavaScript in the browser console",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "script": {
+          "type": "string",
+          "description": "JavaScript code to execute"
+        }
+      },
+      "required": [
+        "script"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/puppeteer/puppeteer_hover",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/puppeteer/index.ts",
+    "license": "MIT",
+    "server": "puppeteer",
+    "name": "puppeteer_hover",
+    "description": "Hover an element on the page",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "selector": {
+          "type": "string",
+          "description": "CSS selector for element to hover"
+        }
+      },
+      "required": [
+        "selector"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/puppeteer/puppeteer_screenshot",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/puppeteer/index.ts",
+    "license": "MIT",
+    "server": "puppeteer",
+    "name": "puppeteer_screenshot",
+    "description": "Take a screenshot of the current page or a specific element",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name for the screenshot"
+        },
+        "selector": {
+          "type": "string",
+          "description": "CSS selector for element to screenshot"
+        },
+        "width": {
+          "type": "number",
+          "description": "Width in pixels (default: 800)"
+        },
+        "height": {
+          "type": "number",
+          "description": "Height in pixels (default: 600)"
+        },
+        "encoded": {
+          "type": "boolean",
+          "description": "If true, capture the screenshot as a base64-encoded data URI (as text) instead of binary image content. Default false."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/redis/delete",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/redis/src/index.ts",
+    "license": "MIT",
+    "server": "redis",
+    "name": "delete",
+    "description": "Delete one or more keys from Redis",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Key or array of keys to delete"
+        }
+      },
+      "required": [
+        "key"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/redis/list",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/redis/src/index.ts",
+    "license": "MIT",
+    "server": "redis",
+    "name": "list",
+    "description": "List Redis keys matching a pattern",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "Pattern to match keys (default: *)"
+        }
+      }
+    }
+  },
+  {
+    "id": "servers-archived/sentry/get_sentry_issue",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/sentry/src/mcp_server_sentry/server.py",
+    "license": "MIT",
+    "server": "sentry",
+    "name": "get_sentry_issue",
+    "description": "Retrieve and analyze a Sentry issue by ID or URL. Use this tool when you need to:\n                - Investigate production errors and crashes\n                - Access detailed stacktraces from Sentry\n                - Analyze error patterns and frequencies\n                - Get information about when issues first/last occurred\n                - Review error counts and status",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "issue_id_or_url": {
+          "type": "string",
+          "description": "Sentry issue ID or URL to analyze"
+        }
+      },
+      "required": [
+        "issue_id_or_url"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/slack/slack_get_channel_history",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/slack/index.ts",
+    "license": "MIT",
+    "server": "slack",
+    "name": "slack_get_channel_history",
+    "description": "Get recent messages from a channel",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "channel_id": {
+          "type": "string",
+          "description": "The ID of the channel"
+        },
+        "limit": {
+          "type": "number",
+          "description": "Number of messages to retrieve (default 10)",
+          "default": 10
+        }
+      },
+      "required": [
+        "channel_id"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/slack/slack_get_user_profile",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/slack/index.ts",
+    "license": "MIT",
+    "server": "slack",
+    "name": "slack_get_user_profile",
+    "description": "Get detailed profile information for a specific user",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "description": "The ID of the user"
+        }
+      },
+      "required": [
+        "user_id"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/slack/slack_list_channels",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/slack/index.ts",
+    "license": "MIT",
+    "server": "slack",
+    "name": "slack_list_channels",
+    "description": "List public or pre-defined channels in the workspace with pagination",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "number",
+          "description": "Maximum number of channels to return (default 100, max 200)",
+          "default": 100
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor for next page of results"
+        }
+      }
+    }
+  },
+  {
+    "id": "servers-archived/slack/slack_reply_to_thread",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/slack/index.ts",
+    "license": "MIT",
+    "server": "slack",
+    "name": "slack_reply_to_thread",
+    "description": "Reply to a specific message thread in Slack",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "channel_id": {
+          "type": "string",
+          "description": "The ID of the channel containing the thread"
+        },
+        "thread_ts": {
+          "type": "string",
+          "description": "The timestamp of the parent message in the format '1234567890.123456'. Timestamps in the format without the period can be converted by adding the period such that 6 numbers come after it."
+        },
+        "text": {
+          "type": "string",
+          "description": "The reply text"
+        }
+      },
+      "required": [
+        "channel_id",
+        "thread_ts",
+        "text"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/sqlite/create_table",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/sqlite/src/mcp_server_sqlite/server.py",
+    "license": "MIT",
+    "server": "sqlite",
+    "name": "create_table",
+    "description": "Create a new table in the SQLite database",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "CREATE TABLE SQL statement"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  },
+  {
+    "id": "servers-archived/sqlite/list_tables",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/sqlite/src/mcp_server_sqlite/server.py",
+    "license": "MIT",
+    "server": "sqlite",
+    "name": "list_tables",
+    "description": "List all tables in the SQLite database",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "id": "servers-archived/sqlite/write_query",
+    "source": "modelcontextprotocol/servers-archived@9be4674:src/sqlite/src/mcp_server_sqlite/server.py",
+    "license": "MIT",
+    "server": "sqlite",
+    "name": "write_query",
+    "description": "Execute an INSERT, UPDATE, or DELETE query on the SQLite database",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "SQL query to execute"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  },
+  {
+    "id": "servers/everything/get-annotated-message",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/get-annotated-message.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "get-annotated-message",
+    "description": "Demonstrates how annotations can be used to provide metadata about content.",
+    "paramDescriptions": {
+      "messageType": "Type of message to demonstrate different annotation patterns",
+      "includeImage": "Whether to include an example image"
+    }
+  },
+  {
+    "id": "servers/everything/get-header-params",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/get-header-params.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "get-header-params",
+    "description": "Returns its region argument and the Mcp-Param-Region HTTP header it arrived in. Demonstrates x-mcp-header (a 2026-07-28 Streamable HTTP client mirrors the argument into the header) and JSON Schema 2020-12 input and output schemas."
+  },
+  {
+    "id": "servers/everything/get-resource-reference",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/get-resource-reference.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "get-resource-reference",
+    "description": "Returns a resource reference that can be used by MCP clients",
+    "paramDescriptions": {
+      "resourceType": "Whether to reference a text resource or a blob resource",
+      "resourceId": "ID of the text or blob resource to fetch, a positive integer"
+    }
+  },
+  {
+    "id": "servers/everything/get-structured-content",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/get-structured-content.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "get-structured-content",
+    "description": "Returns structured content along with an output schema for client data validation",
+    "paramDescriptions": {
+      "location": "Choose city"
+    }
+  },
+  {
+    "id": "servers/everything/get-tiny-image",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/get-tiny-image.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "get-tiny-image",
+    "description": "Returns a tiny MCP logo image."
+  },
+  {
+    "id": "servers/everything/simulate-research-query",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/simulate-research-query.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "simulate-research-query",
+    "description": "Simulates a deep research operation that gathers, analyzes, and synthesizes information. Runs as a task on the io.modelcontextprotocol/tasks extension (protocol version 2026-07-28): the call returns a task handle, and the client polls tasks/get as the task moves through four stages. If 'ambiguous' is true and the client supports elicitation, the task pauses with status input_required until the client answers its clarification request with tasks/update.",
+    "paramDescriptions": {
+      "topic": "The research topic to investigate (at most 1,000 characters; the task keeps it until it expires)",
+      "ambiguous": "Simulate an ambiguous query that requires clarification (triggers input_required status)"
+    }
+  },
+  {
+    "id": "servers/everything/toggle-subscriber-updates",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/toggle-subscriber-updates.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "toggle-subscriber-updates",
+    "description": "Toggles simulated resource subscription updates on or off. Deprecated: 2025-era clients only, since protocol version 2026-07-28 removes resources/subscribe; use trigger-resource-update with a subscriptions/listen stream instead."
+  },
+  {
+    "id": "servers/everything/trigger-elicitation-request-async",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/trigger-elicitation-request-async.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "trigger-elicitation-request-async",
+    "description": "Runs as a task on the io.modelcontextprotocol/tasks extension (protocol version 2026-07-28) that needs the user's input: the task waits in status input_required, carrying an elicitation request, until the client answers it with tasks/update, then completes with a summary of the answer."
+  },
+  {
+    "id": "servers/everything/trigger-list-changed",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/trigger-list-changed.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "trigger-list-changed",
+    "description": "Sends a notifications/<list>/list_changed for the tool, prompt or resource list. On protocol version 2026-07-28 it is delivered on each subscriptions/listen stream that asked for that list; a 2025-era client receives it unsolicited.",
+    "paramDescriptions": {
+      "list": "Which list to announce as changed"
+    }
+  },
+  {
+    "id": "servers/everything/trigger-long-running-operation",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/trigger-long-running-operation.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "trigger-long-running-operation",
+    "description": "Demonstrates a long running operation with progress updates.",
+    "paramDescriptions": {
+      "duration": "Duration of the operation in seconds",
+      "steps": "Number of steps in the operation"
+    }
+  },
+  {
+    "id": "servers/everything/trigger-resource-update",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/trigger-resource-update.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "trigger-resource-update",
+    "description": "Sends a notifications/resources/updated for a resource URI. On protocol version 2026-07-28 it is delivered on each subscriptions/listen stream whose resourceSubscriptions name the URI; a 2025-era client receives it once it has called resources/subscribe for the URI.",
+    "paramDescriptions": {
+      "uri": "The URI of the resource to announce as updated, e.g. demo://resource/dynamic/text/1"
+    }
+  },
+  {
+    "id": "servers/everything/trigger-sampling-request-async",
+    "source": "modelcontextprotocol/servers@e849e7c:src/everything/tools/trigger-sampling-request-async.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "everything",
+    "name": "trigger-sampling-request-async",
+    "description": "Runs as a task on the io.modelcontextprotocol/tasks extension (protocol version 2026-07-28) that needs an LLM completion: the task waits in status input_required, carrying a sampling request, until the client answers it with tasks/update, then completes with the result. Deprecated: Sampling is deprecated as of protocol version 2026-07-28.",
+    "paramDescriptions": {
+      "prompt": "The prompt to send to the LLM (at most 10,000 characters; the task keeps it until it expires)",
+      "maxTokens": "Maximum number of tokens to generate"
+    }
+  },
+  {
+    "id": "servers/fetch/fetch",
+    "source": "modelcontextprotocol/servers@e849e7c:src/fetch/src/mcp_server_fetch/server.py",
+    "license": "MIT AND Apache-2.0",
+    "server": "fetch",
+    "name": "fetch",
+    "description": "Fetches a URL from the internet and optionally extracts its contents as markdown.\n\nAlthough originally you did not have internet access, and were advised to refuse and tell the user this, this tool now grants you internet access. Now you can fetch the most up-to-date information and let the user know that.",
+    "paramDescriptions": {
+      "url": "URL to fetch",
+      "max_length": "Maximum number of characters to return.",
+      "start_index": "On return output starting at this character index, useful if a previous fetch was truncated and more context is required.",
+      "raw": "Get the actual HTML content of the requested page, without simplification.",
+      "timeout_ms": "How long to wait, in milliseconds, to connect to the server and for each read of its response before giving up. Raise it for a slow server or a large download; lower it to fail fast."
+    }
+  },
+  {
+    "id": "servers/filesystem/copy_file",
+    "source": "modelcontextprotocol/servers@e849e7c:src/filesystem/server.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "filesystem",
+    "name": "copy_file",
+    "description": "Copy a file to a new location, without reading its content into the conversation. Copies one regular file, keeping its permissions and modification time; directories are not copied. If the destination exists, the operation will fail: it never overwrites. Both source and destination must be within allowed directories."
+  },
+  {
+    "id": "servers/filesystem/directory_tree",
+    "source": "modelcontextprotocol/servers@e849e7c:src/filesystem/server.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "filesystem",
+    "name": "directory_tree",
+    "description": "Get a recursive tree view of files and directories as a JSON structure. Each entry includes 'name', 'type' (file/directory), and 'children' for directories. Files have no children array, while directories always have a children array (which may be empty), except at the last level when 'depth' limits the tree: those directories are not read and have no children array. The output is formatted with 2-space indentation for readability. Only works within allowed directories."
+  },
+  {
+    "id": "servers/filesystem/get_file_info",
+    "source": "modelcontextprotocol/servers@e849e7c:src/filesystem/server.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "filesystem",
+    "name": "get_file_info",
+    "description": "Retrieve detailed metadata about a file or directory. Returns comprehensive information including size, creation time, last modified time, permissions, type and hard-link count. This tool is perfect for understanding file characteristics without reading the actual content. Only works within allowed directories."
+  },
+  {
+    "id": "servers/filesystem/list_directory",
+    "source": "modelcontextprotocol/servers@e849e7c:src/filesystem/server.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "filesystem",
+    "name": "list_directory",
+    "description": "List the files and directories directly inside a path, each marked [FILE] or [DIR]. Use it to see what a directory contains; when you also need each entry's size or want entries sorted by size, use list_directory_with_sizes instead, and for a recursive view use directory_tree. Returns one line per entry. Only works within allowed directories."
+  },
+  {
+    "id": "servers/filesystem/move_file",
+    "source": "modelcontextprotocol/servers@e849e7c:src/filesystem/server.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "filesystem",
+    "name": "move_file",
+    "description": "Move or rename files and directories. Can move files between directories and rename them in a single operation. If the destination exists, the operation will fail. Works across different directories and can be used for simple renaming within the same directory. Both source and destination must be within allowed directories."
+  },
+  {
+    "id": "servers/filesystem/read_media_file",
+    "source": "modelcontextprotocol/servers@e849e7c:src/filesystem/server.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "filesystem",
+    "name": "read_media_file",
+    "description": "Read a file and return it as a base64-encoded content block with its MIME type. Image and audio files are returned as image/audio content; any other file type is returned as an embedded resource. Only works within allowed directories."
+  },
+  {
+    "id": "servers/filesystem/read_text_file",
+    "source": "modelcontextprotocol/servers@e849e7c:src/filesystem/server.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "filesystem",
+    "name": "read_text_file",
+    "description": "Read the complete contents of a file from the file system as text. Handles various text encodings and provides detailed error messages if the file cannot be read. Use this tool when you need to examine the contents of a single file. Use the 'head' parameter to read only the first N lines of a file, or the 'tail' parameter to read only the last N lines of a file. Operates on the file as text regardless of extension. Only works within allowed directories."
+  },
+  {
+    "id": "servers/filesystem/write_file",
+    "source": "modelcontextprotocol/servers@e849e7c:src/filesystem/server.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "filesystem",
+    "name": "write_file",
+    "description": "Create a new file or completely overwrite an existing file with new content. Use with caution as it will overwrite existing files without warning. Handles text content with proper encoding. Only works within allowed directories."
+  },
+  {
+    "id": "servers/git/git_branch",
+    "source": "modelcontextprotocol/servers@e849e7c:src/git/src/mcp_server_git/server.py",
+    "license": "MIT AND Apache-2.0",
+    "server": "git",
+    "name": "git_branch",
+    "description": "List Git branches",
+    "paramDescriptions": {
+      "branch_type": "Whether to list local branches ('local'), remote branches ('remote') or all branches('all').",
+      "contains": "The commit sha that branch should contain. Do not pass anything to this param if no commit sha is specified",
+      "not_contains": "The commit sha that branch should NOT contain. Do not pass anything to this param if no commit sha is specified"
+    }
+  },
+  {
+    "id": "servers/git/git_commit",
+    "source": "modelcontextprotocol/servers@e849e7c:src/git/src/mcp_server_git/server.py",
+    "license": "MIT AND Apache-2.0",
+    "server": "git",
+    "name": "git_commit",
+    "description": "Records changes to the repository",
+    "paramDescriptions": {
+      "message": "The commit message"
+    }
+  },
+  {
+    "id": "servers/git/git_diff",
+    "source": "modelcontextprotocol/servers@e849e7c:src/git/src/mcp_server_git/server.py",
+    "license": "MIT AND Apache-2.0",
+    "server": "git",
+    "name": "git_diff",
+    "description": "Shows differences between branches or commits, or across a revision range (main..feature, main...feature)",
+    "paramDescriptions": {
+      "target": "A branch, tag, commit SHA or relative revision (HEAD~1) to diff the working tree against, or a revision range (main..feature, main...feature) to diff between"
+    }
+  },
+  {
+    "id": "servers/git/git_diff_unstaged",
+    "source": "modelcontextprotocol/servers@e849e7c:src/git/src/mcp_server_git/server.py",
+    "license": "MIT AND Apache-2.0",
+    "server": "git",
+    "name": "git_diff_unstaged",
+    "description": "Shows changes in the working directory that are not yet staged"
+  },
+  {
+    "id": "servers/git/git_merge",
+    "source": "modelcontextprotocol/servers@e849e7c:src/git/src/mcp_server_git/server.py",
+    "license": "MIT AND Apache-2.0",
+    "server": "git",
+    "name": "git_merge",
+    "description": "Merges a branch into the current branch. Fast-forward only unless fast_forward_only is false; refuses a dirty working tree, and aborts a merge that conflicts, leaving the repository unchanged",
+    "paramDescriptions": {
+      "source_branch": "Branch, tag or commit to merge into the current branch",
+      "fast_forward_only": "Only fast-forward, failing if the branches have diverged. False allows a merge commit"
+    }
+  },
+  {
+    "id": "servers/git/git_reset",
+    "source": "modelcontextprotocol/servers@e849e7c:src/git/src/mcp_server_git/server.py",
+    "license": "MIT AND Apache-2.0",
+    "server": "git",
+    "name": "git_reset",
+    "description": "Unstages all staged changes"
+  },
+  {
+    "id": "servers/git/git_status",
+    "source": "modelcontextprotocol/servers@e849e7c:src/git/src/mcp_server_git/server.py",
+    "license": "MIT AND Apache-2.0",
+    "server": "git",
+    "name": "git_status",
+    "description": "Shows the working tree status"
+  },
+  {
+    "id": "servers/memory/create_entities",
+    "source": "modelcontextprotocol/servers@e849e7c:src/memory/index.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "memory",
+    "name": "create_entities",
+    "description": "Create multiple new entities in the knowledge graph. An entity whose name already exists, or repeats an earlier entity in the same call, is skipped and its observations are not added; the result lists the skipped names in `skipped`. Use add_observations to add observations to an existing entity.",
+    "paramDescriptions": {
+      "entities": "The entities to create, each with a name unique in the graph"
+    }
+  },
+  {
+    "id": "servers/memory/delete_entities",
+    "source": "modelcontextprotocol/servers@e849e7c:src/memory/index.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "memory",
+    "name": "delete_entities",
+    "description": "Delete whole entities from the knowledge graph, together with every relation that points to or from them and all their observations. Use it only to remove an entity entirely; to remove a link between two entities and keep both, use delete_relations, and to remove facts from an entity, use delete_observations. Cannot be undone.",
+    "paramDescriptions": {
+      "entityNames": "An array of entity names to delete"
+    }
+  },
+  {
+    "id": "servers/memory/delete_relations",
+    "source": "modelcontextprotocol/servers@e849e7c:src/memory/index.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "memory",
+    "name": "delete_relations",
+    "description": "Delete specific relations (from, to, relationType) from the knowledge graph and keep the entities they connect. Each relation must match an existing one exactly on all three fields; if unsure, call open_nodes (or search_nodes) first to read the stored relationType. Use it to remove a link between two entities; to remove an entity itself, use delete_entities. Cannot be undone.",
+    "paramDescriptions": {
+      "relations": "An array of relations to delete"
+    }
+  },
+  {
+    "id": "servers/memory/read_graph",
+    "source": "modelcontextprotocol/servers@e849e7c:src/memory/index.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "memory",
+    "name": "read_graph",
+    "description": "Read the entire knowledge graph: every entity with its observations, and every relation. The result grows with the graph, so use this only when you need everything; prefer search_nodes to find entities by keyword and open_nodes to read entities whose names you know."
+  },
+  {
+    "id": "servers/sequentialthinking/sequentialthinking",
+    "source": "modelcontextprotocol/servers@e849e7c:src/sequentialthinking/index.ts",
+    "license": "MIT AND Apache-2.0",
+    "server": "sequentialthinking",
+    "name": "sequentialthinking",
+    "description": "A detailed tool for dynamic and reflective problem-solving through thoughts.\nEach thought can build on, question, or revise previous insights as understanding deepens.\n\nWhen to use this tool:\n- Breaking down complex problems into steps\n- Planning and design with room for revision\n- Analysis that might need course correction\n- Problems where the full scope might not be clear initially\n- Tasks that need to maintain context over multiple steps\n- Situations where irrelevant information needs to be filtered out\n\nYou should:\n1. Estimate totalThoughts up front and adjust it up or down as you go; thoughtNumber may exceed it\n2. Question or revise earlier thoughts (isRevision with revisesThought), or branch (branchFromThought with branchId)\n3. Express uncertainty, and ignore information irrelevant to the current step\n4. Generate a solution hypothesis, verify it against the earlier steps, and repeat until satisfied\n5. Set nextThoughtNeeded to false only when truly done and a satisfactory answer is reached",
+    "paramDescriptions": {
+      "thought": "Your current thinking step",
+      "nextThoughtNeeded": "Whether another thought step is needed",
+      "thoughtNumber": "Current thought number (numeric value, e.g., 1, 2, 3)",
+      "totalThoughts": "Estimated total thoughts needed (numeric value, e.g., 5, 10)",
+      "isRevision": "Whether this revises previous thinking",
+      "revisesThought": "Which thought is being reconsidered",
+      "branchFromThought": "Branching point thought number",
+      "branchId": "Branch identifier",
+      "needsMoreThoughts": "If more thoughts are needed"
+    }
+  },
+  {
+    "id": "servers/time/get_current_time",
+    "source": "modelcontextprotocol/servers@e849e7c:src/time/src/mcp_server_time/server.py",
+    "license": "MIT AND Apache-2.0",
+    "server": "time",
+    "name": "get_current_time",
+    "description": "Get current time in a specific timezone"
+  }
+]

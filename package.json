@@ -1,0 +1,40 @@
+{
+  "name": "agent-xray",
+  "version": "0.1.0",
+  "description": "Static analyzer that shows what an AI coding agent sees: hidden instructions, poisoned MCP tool descriptions, risky MCP configs, and cross-server lethal-trifecta attack paths.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "agent-xray": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": "./src/core/index.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run build:cli",
+    "build:cli": "vite build --config vite.cli.config.ts",
+    "test": "vitest run",
+    "bench": "node --experimental-strip-types bench/run.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "jsonc-parser": "3.3.1",
+    "smol-toml": "1.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "char-out": "3.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
