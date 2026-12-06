@@ -6,14 +6,15 @@ import type { XrayTarget } from './XrayTab.tsx';
 
 /** Where a finding appears in the attack graph, if anywhere. */
 export function graphFocusFor(f: Finding, analysis: Analysis): GraphFocus | null {
-  const { baseline } = analysis;
-  const tool = baseline.tools.find((t) => t.findings.includes(f.id) && t.capabilities.length);
+  const { baseline, graph } = analysis;
+  const inGraph = new Set(graph.nodes.map((n) => n.tool));
+  const tool = baseline.tools.find((t) => t.findings.includes(f.id) && inGraph.has(t.id));
   if (tool) return { kind: 'node', id: tool.id };
-  const edge = baseline.edges.find((e) => e.evidence.includes(f.id));
-  if (edge) return { kind: 'edge', id: `${edge.kind}|${edge.from}|${edge.to}` };
+  const edge = graph.edges.find((e) => e.evidence.includes(f.id));
+  if (edge) return { kind: 'edge', id: edge.id };
   if (f.rule === 'graph.trifecta' && baseline.paths[0]) return { kind: 'node', id: baseline.paths[0].steps[0]! };
   if (f.server) {
-    const t = baseline.tools.find((x) => x.server === f.server && x.capabilities.length);
+    const t = baseline.tools.find((x) => x.server === f.server && inGraph.has(x.id));
     if (t) return { kind: 'node', id: t.id };
   }
   return null;

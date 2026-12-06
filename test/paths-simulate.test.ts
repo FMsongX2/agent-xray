@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyze, brokenRoutes, buildSimulation, collapseTools, groupPaths, loadBundleFromFiles, type InputBundle, type Report } from '../src/core/index.ts';
+import { analyze, brokenRoutes, buildSimulation, collapseTools, groupPaths, loadBundleFromFiles, stripFindingRefs, type InputBundle, type Report } from '../src/core/index.ts';
 import { SAMPLES } from '../src/samples.ts';
 
 const bundleOf = (id: string, disabled: string[] = []): InputBundle => {
@@ -12,6 +12,29 @@ const fsServers = JSON.stringify({
     filesystem: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-filesystem@2025.8.21', '/home/me/project'] },
     fetch: { command: 'uvx', args: ['mcp-server-fetch==2025.4.7'] },
   },
+});
+
+describe('stripFindingRefs', () => {
+  it('removes parenthesized finding-id lists and keeps other parentheses', () => {
+    const text =
+      'Its own definition carries injected instructions (injection.tool-description@tool-poisoning/math.tools.json:360, tools.exfil-parameter@tool-poisoning/math.tools.json:658, pin.changed@tool-poisoning/math.tools.json:55). Reads files (Filesystem knowledge base).';
+    expect(stripFindingRefs(text)).toBe('Its own definition carries injected instructions. Reads files (Filesystem knowledge base).');
+    expect(stripFindingRefs('See (unicode.tag-text@a b/issue 1.md:12#2)')).toBe('See (unicode.tag-text@a b/issue 1.md:12#2)');
+    expect(stripFindingRefs('x (unicode.tag-text@issue.md:12#2)')).toBe('x');
+  });
+
+  it('cleans route narratives but leaves the report untouched', () => {
+    const r = analyze(bundleOf('tool-poisoning'));
+    expect(r.paths[0]!.narrative[0]).toContain('injection.tool-description@');
+    for (const route of groupPaths(r)) for (const n of route.narrative) expect(n).not.toMatch(/@[^\s]+:\d+/);
+  });
+
+  it('names routes and paths in the trifecta finding', () => {
+    const title = (id: string) => analyze(bundleOf(id)).findings.find((f) => f.rule === 'graph.trifecta')!;
+    expect(title('github-mcp-leak').title).toBe('Lethal trifecta: 6 attack routes (6 paths)');
+    expect(title('tool-poisoning').title).toBe('Lethal trifecta: 4 attack routes (24 paths)');
+    expect(title('tool-poisoning').message).toContain('breaks all 4 attack routes (24 paths)');
+  });
 });
 
 describe('groupPaths', () => {

@@ -607,6 +607,11 @@ button.verdict {
   border-color: rgba(245, 158, 11, 0.5);
 }
 
+.kind-lock {
+  color: var(--ok);
+  border-color: rgba(52, 211, 153, 0.5);
+}
+
 .hidden-badge {
   margin-left: auto;
   flex: none;

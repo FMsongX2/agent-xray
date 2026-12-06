@@ -3,6 +3,7 @@
 
 import { analyze, brokenRoutes, groupPaths, loadBundleFromFiles, type AttackRoute, type InputBundle, type RawFile, type Report } from '../core/index.ts';
 import type { TabId } from './hash.ts';
+import { buildGraphModel, type GraphModel } from './graph-model.ts';
 
 export interface Analysis {
   /** The file snapshot the reports were computed from. */
@@ -13,28 +14,40 @@ export interface Analysis {
   baseline: Report;
   current: Report;
   baseRoutes: AttackRoute[];
+  /** Attack graph of the baseline; stable while tools are switched on and off. */
+  graph: GraphModel;
   routes: AttackRoute[];
   broken: AttackRoute[];
 }
 
-export function baselineOf(files: RawFile[]): { bundle: InputBundle; report: Report } {
-  const bundle = loadBundleFromFiles(files);
-  return { bundle, report: analyze(bundle) };
+export interface Baseline {
+  bundle: InputBundle;
+  report: Report;
+  routes: AttackRoute[];
+  graph: GraphModel;
 }
 
-export function buildAnalysis(files: RawFile[], base: { bundle: InputBundle; report: Report }, disabled: string[]): Analysis {
+/** Analysis of the files with nothing switched off by the user. */
+export function baselineOf(files: RawFile[]): Baseline {
+  const bundle = loadBundleFromFiles(files);
+  const report = analyze(bundle);
+  const routes = groupPaths(report);
+  return { bundle, report, routes, graph: buildGraphModel(report, routes) };
+}
+
+export function buildAnalysis(files: RawFile[], base: Baseline, disabled: string[]): Analysis {
   const current = disabled.length ? analyze({ ...base.bundle, disabled }) : base.report;
-  const baseRoutes = groupPaths(base.report);
-  const routes = disabled.length ? groupPaths(current) : baseRoutes;
+  const routes = disabled.length ? groupPaths(current) : base.routes;
   return {
     files,
     sources: Object.fromEntries(files.map((f) => [f.path, f.content])),
     bundle: base.bundle,
     baseline: base.report,
     current,
-    baseRoutes,
+    baseRoutes: base.routes,
+    graph: base.graph,
     routes,
-    broken: brokenRoutes(baseRoutes, routes),
+    broken: brokenRoutes(base.routes, routes),
   };
 }
 

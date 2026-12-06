@@ -1,7 +1,7 @@
 // Small presentational pieces shared by several tabs.
 
 import type { ComponentChildren } from 'preact';
-import type { Capability, Finding, Severity } from '../../core/index.ts';
+import { stripFindingRefs, type Capability, type Finding, type Severity } from '../../core/index.ts';
 import { CAP_COLOR, CAP_SHORT, CAPS, lineCol, printable } from '../util.ts';
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
@@ -35,6 +35,7 @@ export interface FindingAction {
 
 export function FindingCard({ finding, sources, actions = [], compact = false }: { finding: Finding; sources: Record<string, string>; actions?: FindingAction[]; compact?: boolean }) {
   const loc = locationOf(finding, sources);
+  const evidence = finding.evidence ? stripFindingRefs(finding.evidence) : '';
   return (
     <article class={`finding ${compact ? 'finding-compact' : ''}`} aria-label={`${finding.severity} finding: ${finding.title}`}>
       <header class="finding-head">
@@ -46,14 +47,14 @@ export function FindingCard({ finding, sources, actions = [], compact = false }:
         <span class="muted">{finding.rule}</span>
         {finding.server && <span class="muted">{finding.tool ? `${finding.server}/${finding.tool}` : `server ${finding.server}`}</span>}
       </div>
-      {!compact && <p class="finding-message">{finding.message}</p>}
+      {!compact && <p class="finding-message">{stripFindingRefs(finding.message)}</p>}
       {finding.decoded ? (
         <div class="decoded">
           <span class="decoded-label">Decoded hidden text</span>
           <p class="mono">{finding.decoded}</p>
         </div>
       ) : (
-        finding.evidence && <pre class="evidence mono">{printable(compact && finding.evidence.length > 240 ? finding.evidence.slice(0, 237) + '...' : finding.evidence)}</pre>
+        evidence && <pre class="evidence mono">{printable(compact && evidence.length > 240 ? evidence.slice(0, 237) + '...' : evidence)}</pre>
       )}
       {actions.length > 0 && (
         <div class="finding-actions">

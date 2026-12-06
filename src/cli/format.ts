@@ -1,6 +1,6 @@
 // Human-readable terminal output for scan and reveal.
 
-import { groupPaths, type Finding, type Report, type Severity, type ToolNode } from '../core/index.ts';
+import { groupPaths, stripFindingRefs, type Finding, type Report, type Severity, type ToolNode } from '../core/index.ts';
 
 export interface Colors {
   bold: (s: string) => string;
@@ -135,9 +135,9 @@ function formatFinding(f: Finding, opts: FormatOptions): string[] {
   const loc = f.span ? `${f.span.file}:${lineCol(opts.sources[f.span.file], f.span.start)}` : '';
   lines.push(`${badge(f.severity, c)} ${c.bold(f.title)}`);
   lines.push(`   ${c.cyan(loc)}  ${c.dim(f.rule)}${f.server ? c.dim(`  server=${f.server}`) : ''}${f.tool ? c.dim(` tool=${f.tool}`) : ''}`);
-  lines.push(`   ${f.message}`);
+  lines.push(`   ${stripFindingRefs(f.message)}`);
   if (f.decoded) lines.push(`   ${c.bold('decoded:')} ${c.magenta(printable(f.decoded))}`);
-  else if (f.evidence) lines.push(`   ${c.bold('evidence:')} ${printable(f.evidence)}`);
+  else if (f.evidence) lines.push(`   ${c.bold('evidence:')} ${printable(stripFindingRefs(f.evidence))}`);
   lines.push('');
   return lines;
 }

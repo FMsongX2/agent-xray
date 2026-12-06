@@ -31,7 +31,7 @@ export interface AttackRoute {
   pathIds: string[];
   /** Number of (source, reader, sink) combinations on this route. */
   pathCount: number;
-  /** Three sentences: source, private-data read, exfiltration. */
+  /** Three sentences for people: source, private-data read, exfiltration. Finding ids are removed. */
   narrative: string[];
 }
 
@@ -46,13 +46,26 @@ export function collapseTools(server: string, toolIds: string[], shown = 2): str
   return `${server}: ${head}${names.length > shown ? ` +${names.length - shown}` : ''}`;
 }
 
+/** A finding id such as 'pin.changed@tool-poisoning/math.tools.json:55' or '...:55#2'. */
+const FINDING_ID = String.raw`[a-z][\w-]*\.[\w-]+@[^\s,()]+:\d+(?:#\d+)?`;
+const FINDING_REFS = new RegExp(String.raw`\s*\(\s*${FINDING_ID}(?:\s*,\s*${FINDING_ID})*\s*\)`, 'g');
+
+/**
+ * Remove parenthesized finding-id lists from text meant for people, for
+ * example path narratives and capability reasons. Reports keep the ids; the
+ * CLI text output and the web UI show evidence as a separate list instead.
+ */
+export function stripFindingRefs(text: string): string {
+  return text.replace(FINDING_REFS, '');
+}
+
 /**
  * Group the reported attack paths of a report into routes. Readers are
  * completed from the tool inventory: every private-data tool on the route's
  * server that appears in some reported path (so it is known to be enabled)
  * counts, even when the path cap left its own triple unreported.
  */
-export function groupPaths(report: Report): AttackRoute[] {
+export function groupPaths(report: Pick<Report, 'paths' | 'tools'>): AttackRoute[] {
   const byId = new Map<string, ToolNode>(report.tools.map((t) => [t.id, t]));
   const enabled = new Set(report.paths.flatMap((p) => p.steps));
   const serverOf = (id: string) => byId.get(id)?.server ?? id.slice(0, Math.max(0, id.indexOf('/')));
@@ -83,7 +96,7 @@ export function groupPaths(report: Report): AttackRoute[] {
       .sort();
     readers.push(...extra);
     const severity = paths.reduce<Severity>((s, p) => maxSeverity(s, p.severity), 'info');
-    const narrative = [...rep.narrative];
+    const narrative = rep.narrative.map(stripFindingRefs);
     if (readers.length > 1 && narrative[1]) {
       const others = readers.filter((r) => r !== repReader);
       narrative[1] += ` ${others.length} other ${server} tool${others.length === 1 ? '' : 's'} can do the same (${others.map((r) => r.slice(server.length + 1)).join(', ')}).`;

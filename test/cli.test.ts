@@ -37,6 +37,15 @@ describe('agent-xray CLI', () => {
     expect(r.stdout).not.toContain('\u001b[');
   });
 
+  it('keeps finding ids out of human text but in JSON', () => {
+    const text = runCli(['scan', 'samples/tool-poisoning']).stdout;
+    expect(text).toContain('Lethal trifecta: 4 attack routes (24 paths)');
+    expect(text).toContain('Its own definition carries injected instructions.');
+    expect(text).not.toMatch(/\((?:[a-z]+\.[\w-]+@[^\s,()]+:\d+(?:, )?)+\)/);
+    const json = runCli(['scan', 'samples/tool-poisoning', '--format', 'json']).stdout;
+    expect(json).toContain('(injection.tool-description@');
+  });
+
   it('honors --fail-on and --disable', () => {
     expect(runCli(['scan', 'samples/github-mcp-leak', '--fail-on', 'critical']).status).toBe(1);
     expect(runCli(['scan', 'samples/rules-file-backdoor/AGENTS.md', '--fail-on', 'critical']).status).toBe(0);

@@ -14,7 +14,7 @@ export { parseToolsFile, analyzeToolText, looksLikeToolsList, type ParsedTool } 
 export { classifyTool, type ToolDef, type Classification } from './capabilities.ts';
 export { KNOWN_SERVERS, KNOWN_PACKAGES, findKnownServer, type KnownServer, type KnownTool } from './knowledge.ts';
 export { buildGraph, minimalHittingSet, isToolDisabled, MAX_REPORTED_PATHS } from './graph.ts';
-export { groupPaths, brokenRoutes, routeKey, collapseTools, type AttackRoute } from './paths.ts';
+export { groupPaths, brokenRoutes, routeKey, collapseTools, stripFindingRefs, type AttackRoute } from './paths.ts';
 export { buildSimulation, type SimStep, type SimRole } from './simulate.ts';
 export {
   LOCKFILE_NAME,

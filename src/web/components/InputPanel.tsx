@@ -1,15 +1,23 @@
 import { useState } from 'preact/hooks';
-import { guessKind, type InputFile, type RawFile } from '../../core/index.ts';
+import { guessKind, LOCKFILE_NAME, type InputFile, type RawFile } from '../../core/index.ts';
 import type { Sample } from '../../samples.ts';
 import type { GitHubState } from '../App.tsx';
 import type { Analysis } from '../model.ts';
 import { lineCol } from '../util.ts';
 
-const KIND_LABEL: Record<InputFile['kind'], string> = {
+type FileBadge = InputFile['kind'] | 'lock';
+
+const KIND_LABEL: Record<FileBadge, string> = {
   text: 'text',
   'mcp-config': 'MCP config',
   tools: 'tools',
+  lock: 'lock',
 };
+
+/** Badge kind for a file: the analyzer's kind, or 'lock' for the tool-pin lockfile. */
+function fileBadge(f: RawFile): FileBadge {
+  return f.path.replace(/\\/g, '/').split('/').pop() === LOCKFILE_NAME ? 'lock' : guessKind(f.path, f.content);
+}
 
 const MAX_FILE_BYTES = 1_000_000;
 const XRAY_LIMIT = 200_000;
@@ -134,7 +142,7 @@ export function InputPanel(props: {
 
       <ul class="file-list" aria-label="Files">
         {files.map((f) => {
-          const kind = guessKind(f.path, f.content);
+          const kind = fileBadge(f);
           const hidden = hiddenCount(f.path);
           return (
             <li key={f.path} class={`file-item ${f.path === selected ? 'selected' : ''}`}>

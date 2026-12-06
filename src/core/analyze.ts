@@ -8,6 +8,7 @@ import { scanText } from './textscan.ts';
 import { renderReveal } from './unicode.ts';
 import { classifyTool, classifyUnknownServer, type Classification, type ToolDef } from './capabilities.ts';
 import { buildGraph } from './graph.ts';
+import { groupPaths } from './paths.ts';
 import { LOCKFILE_NAME, createLockfile, diffLockfile, parseLockfile, pinDrafts, type PinnableTool } from './pin.ts';
 import { findKnownServer, type KnownServer } from './knowledge.ts';
 
@@ -237,13 +238,16 @@ export function analyze(bundle: InputBundle): Report {
     const src = entries.find((e) => `${e.server}/${e.def.name}` === first.steps[0]);
     const span = src?.span ?? { file: files[0]?.name ?? '', start: 0, end: 0 };
     const severity = graph.paths.some((p) => p.severity === 'critical') ? 'critical' : 'high';
+    const routeCount = groupPaths({ paths: graph.paths, tools }).length;
+    const pathCount = graph.fix.pathsBroken;
+    const routesAndPaths = `${routeCount} attack route${routeCount === 1 ? '' : 's'} (${pathCount} path${pathCount === 1 ? '' : 's'})`;
     const id = uniqueId(new Set(findings.map((f) => f.id)), `graph.trifecta@${span.file}:${span.start}`);
     findings.push({
       id,
       rule: 'graph.trifecta',
       severity,
-      title: `Lethal trifecta: ${graph.fix.pathsBroken} attack path${graph.fix.pathsBroken === 1 ? '' : 's'}`,
-      message: `The enabled tools combine untrusted content, private data and an exfiltration channel. Example: ${first.steps.join(' -> ')}. Disabling ${graph.fix.minimalCut.join(', ')} breaks all ${graph.fix.pathsBroken} path${graph.fix.pathsBroken === 1 ? '' : 's'}.`,
+      title: `Lethal trifecta: ${routesAndPaths}`,
+      message: `The enabled tools combine untrusted content, private data and an exfiltration channel. Example: ${first.steps.join(' -> ')}. Disabling ${graph.fix.minimalCut.join(', ')} breaks all ${routesAndPaths}.`,
       span,
       evidence: first.narrative.join(' '),
     });
