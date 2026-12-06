@@ -95,7 +95,7 @@ Exit codes: 0 for a completed scan, 1 when a finding is at or above `--fail-on` 
     sarif-file: agent-xray.sarif
 ```
 
-**pre-commit** ([pre-commit.com](https://pre-commit.com)): scans staged agent instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`, `.clinerules`, `copilot-instructions.md`, `.cursor/rules/`, `.github/instructions/`) and MCP configs (`mcp.json`, `.mcp.json`, `claude_desktop_config.json`) and blocks the commit on a high or critical finding. pre-commit builds the CLI from source on first use, so Node 20.19+ must be available.
+**pre-commit** ([pre-commit.com](https://pre-commit.com)): scans staged agent instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`, `.clinerules`, `copilot-instructions.md`, `.cursor/rules/`, `.github/instructions/`) and MCP configs (`mcp.json`, `.mcp.json`, `claude_desktop_config.json`) and blocks the commit on a high or critical finding. The repository ships the bundled CLI (`dist/cli.js`), so pre-commit only needs Node 20.19+ to run it; nothing is built during installation.
 
 ```yaml
 # .pre-commit-config.yaml
