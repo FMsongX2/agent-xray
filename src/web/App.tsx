@@ -4,6 +4,7 @@ import { SAMPLES } from '../samples.ts';
 import { formatHash, parseHash, TABS, type TabId } from './hash.ts';
 import { baselineOf, buildAnalysis, defaultTab } from './model.ts';
 import { fetchRepoFiles, GitHubError, parseRepoUrl, type ProgressItem } from './github.ts';
+import { decodeShare, ShareError } from './share.ts';
 import { Header } from './components/Header.tsx';
 import { InputPanel } from './components/InputPanel.tsx';
 import { SummaryStrip } from './components/SummaryStrip.tsx';
@@ -13,6 +14,7 @@ import { GraphTab, type GraphFocus } from './components/GraphTab.tsx';
 import { SimulationTab } from './components/SimulationTab.tsx';
 import { FixPlanTab } from './components/FixPlanTab.tsx';
 import { EmptyState } from './components/EmptyState.tsx';
+import { ShareControl } from './components/ShareControl.tsx';
 
 const TAB_LABEL: Record<TabId, string> = {
   xray: 'X-ray',
@@ -44,6 +46,9 @@ export function App() {
   const [xrayTarget, setXrayTarget] = useState<XrayTarget | null>(null);
   const [github, setGithub] = useState<GitHubState>({ status: 'idle', items: [] });
   const [inputOpen, setInputOpen] = useState(true);
+  /** Encoded input of a share link, kept in the hash until the files are edited. */
+  const [shareToken, setShareToken] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const pendingRoute = useRef<number | undefined>(initial.route);
   const githubAbort = useRef<AbortController | null>(null);
 
@@ -75,14 +80,21 @@ export function App() {
   // Reflect sample, tab and route in the URL hash so a view can be linked.
   useEffect(() => {
     const routeIndex = analysis && routeKey ? analysis.baseRoutes.findIndex((r) => r.key === routeKey) : -1;
-    const hash = formatHash({ ...(sampleId ? { sample: sampleId } : {}), ...(files.length ? { tab } : {}), ...(routeIndex > 0 ? { route: routeIndex + 1 } : {}) });
+    const hash = formatHash({
+      ...(sampleId ? { sample: sampleId } : {}),
+      ...(shareToken ? { share: shareToken } : {}),
+      ...(files.length ? { tab } : {}),
+      ...(routeIndex > 0 ? { route: routeIndex + 1 } : {}),
+    });
     if (hash !== location.hash) history.replaceState(null, '', hash || location.pathname + location.search);
-  }, [sampleId, tab, routeKey, files.length]);
+  }, [sampleId, shareToken, tab, routeKey, files.length]);
 
-  function loadFiles(next: RawFile[], opts: { sample?: string; tab?: TabId; route?: number } = {}) {
+  function loadFiles(next: RawFile[], opts: { sample?: string; share?: string; disabled?: string[]; tab?: TabId; route?: number } = {}) {
     setFiles(next);
     setAnalyzedFiles(next);
-    setDisabled([]);
+    setDisabled(opts.disabled ?? []);
+    setShareToken(opts.share ?? null);
+    setLoadError(null);
     setFocus(null);
     setXrayTarget(null);
     setRouteKey(null);
@@ -105,15 +117,32 @@ export function App() {
     );
   }
 
+  /** Restore the files, switched-off tools and tab of a share link, then analyze locally. */
+  async function loadShared(token: string, tabOverride?: TabId) {
+    try {
+      const payload = await decodeShare(token);
+      githubAbort.current?.abort();
+      setGithub({ status: 'idle', items: [] });
+      const tabToOpen = tabOverride ?? payload.tab;
+      loadFiles(payload.files, { share: token, disabled: payload.disabled, ...(tabToOpen ? { tab: tabToOpen } : {}) });
+    } catch (e) {
+      setLoadError(e instanceof ShareError ? e.message : 'This share link could not be opened.');
+    }
+  }
+
+  const shareRef = useRef(shareToken);
+  shareRef.current = shareToken;
   const sampleRef = useRef(sampleId);
   sampleRef.current = sampleId;
 
   // Initial hash and later manual hash edits.
   useEffect(() => {
-    if (initial.sample) loadSample(initial.sample, { ...(initial.tab ? { tab: initial.tab } : {}), ...(initial.route ? { route: initial.route } : {}) });
+    if (initial.share) void loadShared(initial.share, initial.tab);
+    else if (initial.sample) loadSample(initial.sample, { ...(initial.tab ? { tab: initial.tab } : {}), ...(initial.route ? { route: initial.route } : {}) });
     const onHash = () => {
       const h = parseHash(location.hash);
-      if (h.sample && h.sample !== sampleRef.current) loadSample(h.sample, { ...(h.tab ? { tab: h.tab } : {}), ...(h.route ? { route: h.route } : {}) });
+      if (h.share && h.share !== shareRef.current) void loadShared(h.share, h.tab);
+      else if (h.sample && h.sample !== sampleRef.current) loadSample(h.sample, { ...(h.tab ? { tab: h.tab } : {}), ...(h.route ? { route: h.route } : {}) });
       else if (h.tab) setTab(h.tab);
     };
     addEventListener('hashchange', onHash);
@@ -150,10 +179,12 @@ export function App() {
   }
 
   function updateFile(path: string, content: string) {
+    setShareToken(null);
     setFiles((fs) => fs.map((f) => (f.path === path ? { path, content } : f)));
   }
 
   function addFiles(added: RawFile[]) {
+    setShareToken(null);
     setFiles((fs) => {
       const taken = new Set(fs.map((f) => f.path));
       const unique = added.map((f) => {
@@ -168,6 +199,7 @@ export function App() {
   }
 
   function removeFile(path: string) {
+    setShareToken(null);
     setFiles((fs) => {
       const next = fs.filter((f) => f.path !== path);
       if (selectedFile === path) setSelectedFile(next[0]?.path ?? null);
@@ -227,26 +259,37 @@ export function App() {
           github={github}
         />
         <section class="workspace" aria-label="Results">
+          {loadError && (
+            <p class="load-error" role="alert">
+              {loadError}
+              <button type="button" class="btn btn-icon" aria-label="Dismiss" onClick={() => setLoadError(null)}>
+                ×
+              </button>
+            </p>
+          )}
           {hasInput && analysis ? (
             <>
-              <div class="tabs" role="tablist" aria-label="Result views" onKeyDown={onTabKey}>
-                {TABS.map((id) => (
-                  <button
-                    key={id}
-                    id={`tab-${id}`}
-                    type="button"
-                    role="tab"
-                    class="tab"
-                    aria-selected={tab === id}
-                    aria-controls={`panel-${id}`}
-                    tabIndex={tab === id ? 0 : -1}
-                    onClick={() => setTab(id)}
-                  >
-                    {TAB_LABEL[id]}
-                    {id === 'findings' && <span class="tab-count">{analysis.current.findings.length}</span>}
-                    {id === 'graph' && analysis.baseRoutes.length > 0 && <span class="tab-count tab-count-danger">{analysis.routes.length}</span>}
-                  </button>
-                ))}
+              <div class="tabs-row">
+                <div class="tabs" role="tablist" aria-label="Result views" onKeyDown={onTabKey}>
+                  {TABS.map((id) => (
+                    <button
+                      key={id}
+                      id={`tab-${id}`}
+                      type="button"
+                      role="tab"
+                      class="tab"
+                      aria-selected={tab === id}
+                      aria-controls={`panel-${id}`}
+                      tabIndex={tab === id ? 0 : -1}
+                      onClick={() => setTab(id)}
+                    >
+                      {TAB_LABEL[id]}
+                      {id === 'findings' && <span class="tab-count">{analysis.current.findings.length}</span>}
+                      {id === 'graph' && analysis.baseRoutes.length > 0 && <span class="tab-count tab-count-danger">{analysis.routes.length}</span>}
+                    </button>
+                  ))}
+                </div>
+                <ShareControl files={files} disabled={disabled} tab={tab} onShared={setShareToken} />
               </div>
               <div class="panel" id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
                 {tab === 'xray' && <XrayTab analysis={analysis} target={xrayTarget} />}

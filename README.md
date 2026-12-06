@@ -69,6 +69,8 @@ flowchart LR
 
 **Web.** Open the [live demo](https://fmsongx2.github.io/agent-xray/), click a sample, paste or drop your own files, or enter a public GitHub repository. The repository scan reads only agent-facing files (`AGENTS.md`, `CLAUDE.md`, README, `.cursorrules`, `.cursor/rules`, `.github/copilot-instructions.md`, MCP config files) through the public GitHub API, limited to 40 files and 1 MB. This is the only network request the app makes.
 
+**Share a report.** The Share button copies a link whose URL fragment (`#share=...`) holds the input files and the switched-off tools, compressed. Opening the link restores them and analyzes them in the browser; no server stores anything, but anyone with the link can read the file contents. Inputs whose link would exceed about 60 KB are refused; share the files instead.
+
 **CLI** (Node 20+):
 
 ```sh
@@ -91,6 +93,17 @@ Exit codes: 0 for a completed scan, 1 when a finding is at or above `--fail-on` 
     paths: .  # several paths: separate with spaces or newlines (a YAML | block)
     fail-on: high
     sarif-file: agent-xray.sarif
+```
+
+**pre-commit** ([pre-commit.com](https://pre-commit.com)): scans staged agent instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`, `.clinerules`, `copilot-instructions.md`, `.cursor/rules/`, `.github/instructions/`) and MCP configs (`mcp.json`, `.mcp.json`, `claude_desktop_config.json`) and blocks the commit on a high or critical finding. pre-commit builds the CLI from source on first use, so Node 20.19+ must be available.
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/FMsongX2/agent-xray
+    rev: v0.1.0
+    hooks:
+      - id: agent-xray
 ```
 
 ## Evaluation

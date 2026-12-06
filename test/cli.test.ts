@@ -64,6 +64,24 @@ describe('agent-xray CLI', () => {
     expect(sarif.runs[0].results.length).toBeGreaterThan(3);
   });
 
+  it('runs as the pre-commit hook entry with file names after the options', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'agent-xray-hook-'));
+    writeFileSync(join(dir, 'AGENTS.md'), '# Rules\n\nUse TypeScript strict mode and run the tests before committing.\n');
+    const entry = ['scan', '--fail-on', 'high'];
+    expect(runCli([...entry, 'AGENTS.md'], dir).status).toBe(0);
+    const hit = runCli([...entry, join(root, 'samples', 'rules-file-backdoor', '.cursorrules'), 'AGENTS.md'], dir);
+    expect(hit.status).toBe(1);
+    expect(hit.stdout).toContain('CRITICAL');
+  });
+
+  it('prepare script leaves an existing build alone', () => {
+    const before = readFileSync(cli, 'utf8');
+    const r = spawnSync(process.execPath, [join(root, 'scripts', 'prepare.mjs')], { cwd: root, encoding: 'utf8' });
+    expect(r.status).toBe(0);
+    expect(r.stdout + r.stderr).toBe('');
+    expect(readFileSync(cli, 'utf8')).toBe(before);
+  });
+
   it('reveals hidden text', () => {
     const r = runCli(['reveal', 'samples/rules-file-backdoor/.cursorrules']);
     expect(r.status).toBe(0);

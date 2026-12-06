@@ -24,7 +24,8 @@
     "test": "vitest run",
     "bench": "node bench/run.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "samples": "node scripts/gen-samples.ts"
+    "samples": "node scripts/gen-samples.ts",
+    "prepare": "node scripts/prepare.mjs"
   },
   "dependencies": {
     "jsonc-parser": "3.3.1",

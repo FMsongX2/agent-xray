@@ -1,0 +1,16 @@
+# pre-commit hook: scan agent-facing files before they are committed.
+# https://pre-commit.com/#creating-new-hooks
+- id: agent-xray
+  name: agent-xray
+  description: Scan agent instruction files and MCP configs for hidden instructions, risky servers and lethal-trifecta routes.
+  entry: agent-xray scan --fail-on high
+  language: node
+  # Agent instruction and rules files plus MCP client configs. tools/list JSON is not matched.
+  files: |
+    (?x)(^|/)(
+      AGENTS\.md | CLAUDE\.md | GEMINI\.md |
+      \.cursorrules | \.windsurfrules | \.clinerules(/.*)? |
+      copilot-instructions\.md |
+      \.cursor/rules/.* | \.github/instructions/.* |
+      \.?mcp\.json | claude_desktop_config\.json
+    )$
