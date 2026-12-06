@@ -86,7 +86,7 @@ Exit codes: 0 for a completed scan, 1 when a finding is at or above `--fail-on` 
 **GitHub Action:**
 
 ```yaml
-- uses: FMsongX2/agent-xray@main
+- uses: FMsongX2/agent-xray@v0.1.0
   with:
     paths: .  # several paths: separate with spaces or newlines (a YAML | block)
     fail-on: high
